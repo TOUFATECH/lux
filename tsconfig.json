@@ -12,8 +12,8 @@
     "jsxImportSource": "@toufatech/lux",
     "paths": {
       "@toufatech/lux": ["./src/index.ts"],
-      "@toufatech/lux/jsx-runtime": ["./src/jsx-runtime.ts"],
-      "@toufatech/lux/jsx-dev-runtime": ["./src/jsx-runtime.ts"]
+      "@toufatech/lux/jsx-runtime": ["./src/core/jsx-runtime.ts"],
+      "@toufatech/lux/jsx-dev-runtime": ["./src/core/jsx-runtime.ts"]
     }
   },
   "include": ["src"],

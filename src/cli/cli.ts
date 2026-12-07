@@ -1,0 +1,127 @@
+// Ligne de commande LUX.
+//   lux dev   [dossier]  → développement : compile, sert, recharge à chaque sauvegarde
+//   lux build [dossier]  → compilation de production dans .lux/
+//   lux start [dossier]  → sert la version compilée
+//   lux check [dossier]  → contrôle de sécurité du code
+//   lux audit [dossier]  → contrôle du code + failles connues des dépendances npm
+// Options : --port 3000. Réglages : lux.config.ts et fichiers .env du projet.
+
+import { spawnSync } from "node:child_process";
+import { watch } from "node:fs";
+import { resolve } from "node:path";
+import { build } from "../build/build.js";
+import { loadConfig, loadEnvFiles } from "../config/load.js";
+import type { ResolvedConfig } from "../config/config.js";
+import { checkProject, printFindings } from "../security/check.js";
+import { createLuxServer } from "../server/server.js";
+
+process.setSourceMapsEnabled(true);
+
+const args = process.argv.slice(2);
+const command = args[0];
+const flag = (name: string) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const dirArg = args.slice(1).find((a, i, all) => !a.startsWith("--") && !all[i - 1]?.startsWith("--"));
+const root = resolve(dirArg ?? ".");
+
+const HELP = `
+  LUX — framework web de TOUFATECH
+
+  lux dev   [dossier] [--port 3000]   développement (recompile et recharge)
+  lux build [dossier]                 compilation de production
+  lux start [dossier] [--port 3000]   sert la version compilée
+  lux check [dossier]                 contrôle de sécurité du code
+  lux audit [dossier]                 code + failles connues des dépendances
+
+  Réglages : lux.config.ts (projet) et .env (secrets). Voir docs/reglages.md
+`;
+
+async function timed(label: string, fn: () => Promise<unknown>) {
+  const t = performance.now();
+  await fn();
+  console.log(`  ✓ ${label} en ${Math.round(performance.now() - t)} ms`);
+}
+
+function listen(lux: ReturnType<typeof createLuxServer>, cfg: ResolvedConfig, dev: boolean) {
+  const port = Number(flag("--port") ?? cfg.server.port);
+  const host = cfg.server.host ?? (dev ? "localhost" : "0.0.0.0");
+  if (dev && host !== "localhost" && host !== "127.0.0.1") {
+    console.warn(`  ⚠️  Mode dev exposé sur ${host} : les erreurs détaillées sont visibles par le réseau. Utilise HOST=localhost.`);
+  }
+  lux.server.listen(port, host, () => {
+    console.log(`\n  LUX prêt sur http://${host === "0.0.0.0" ? "localhost" : host}:${port}\n`);
+  });
+}
+
+async function dev() {
+  console.log("\n  LUX — mode développement");
+  let cfg = await loadConfig(root, "development");
+  await timed("Compilé", () => build({ root, dev: true, config: cfg }));
+  const lux = createLuxServer({ root, dev: true, config: cfg });
+  listen(lux, cfg, true);
+
+  // Recompile à chaque modification (court délai pour regrouper les sauvegardes).
+  let timer: NodeJS.Timeout | undefined;
+  let running = Promise.resolve();
+  watch(root, { recursive: true }, (_event, file) => {
+    if (!file || /(^|[\\/])(\.lux[^\\/]*|node_modules|\.git)([\\/]|$)/.test(file)) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      running = running.then(async () => {
+        try {
+          if (/^lux\.config\.|^\.env/.test(file)) {
+            cfg = await loadConfig(root, "development");
+            console.log("  ↻ Réglages rechargés (redémarre lux dev pour les réglages du serveur)");
+          }
+          await timed(`Recompilé (${file})`, () => build({ root, dev: true, config: cfg }));
+          lux.reload();
+        } catch (e) {
+          console.error("  ✗ Erreur :\n", (e as Error).message);
+        }
+      });
+    }, 80);
+  });
+}
+
+async function main() {
+  switch (command) {
+    case "dev":
+      return dev();
+    case "build": {
+      console.log("\n  LUX — compilation de production");
+      const cfg = await loadConfig(root, "production");
+      return timed("Compilé", () => build({ root, config: cfg }));
+    }
+    case "start": {
+      const cfg = await loadConfig(root, "production");
+      return listen(createLuxServer({ root, config: cfg }), cfg, false);
+    }
+    case "check": {
+      loadEnvFiles(root, "development");
+      console.log("\n  LUX Check — sécurité du code");
+      process.exit(printFindings(checkProject(root)) > 0 ? 1 : 0);
+    }
+    case "audit": {
+      console.log("\n  LUX Audit — code et dépendances");
+      const errors = printFindings(checkProject(root));
+      console.log("\n  Dépendances (npm audit, failles hautes et critiques) :");
+      const r = spawnSync("npm", ["audit", "--omit=dev", "--audit-level=high"], { cwd: root, stdio: "inherit" });
+      process.exit(errors > 0 || r.status !== 0 ? 1 : 0);
+    }
+    case undefined:
+    case "help":
+    case "--help":
+      console.log(HELP);
+      return;
+    default:
+      console.log(`  Commande inconnue : ${command}\n${HELP}`);
+      process.exit(1);
+  }
+}
+
+main().catch((e) => {
+  console.error("  ✗", e instanceof Error ? e.message : e);
+  process.exit(1);
+});

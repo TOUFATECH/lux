@@ -1,0 +1,38 @@
+// Page d'accueil : composant serveur async (il peut lire une base, appeler une API…).
+import type { PageProps } from "@toufatech/lux";
+import Counter from "../components/Counter";
+import ContactForm from "../components/ContactForm";
+import { listArticles } from "../lib/articles.server";
+
+export const metadata = { title: "Accueil" };
+
+export default async function Home({ searchParams }: PageProps) {
+  const articles = await listArticles();
+  return (
+    <>
+      <h1>Bienvenue{searchParams.nom ? `, ${searchParams.nom}` : ""} !</h1>
+      <p>Cette page est rendue côté serveur. Les deux blocs ci-dessous sont des îlots interactifs.</p>
+
+      <section class="carte">
+        <h2>Compteur (îlot client)</h2>
+        {/* lux-load choisit quand charger le JS : ici tout de suite */}
+        <Counter start={3} lux-load="eager" />
+      </section>
+
+      <section class="carte">
+        <h2>Formulaire → route API</h2>
+        {/* ici quand le navigateur est au repos */}
+        <ContactForm lux-load="idle" />
+      </section>
+
+      <section class="carte">
+        <h2>Articles</h2>
+        <ul>
+          {articles.map((a) => (
+            <li><a href={`/blog/${a.slug}`}>{a.titre}</a></li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}

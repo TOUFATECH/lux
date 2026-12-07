@@ -2,9 +2,9 @@
 // Pas de DOM virtuel ni de « diff » : seuls les morceaux liés à un signal
 // sont mis à jour quand ce signal change (comme SolidJS).
 
-import { Fragment, isSignal, isVNode, type Component } from "../shared.js";
-import { effect } from "../signals.js";
-import { safeUrl } from "../url.js";
+import { Fragment, isSignal, isVNode, type Component } from "../core/shared.js";
+import { effect } from "../core/signals.js";
+import { safeUrl } from "../security/url.js";
 
 const URL_ATTRS = new Set(["href", "src", "action", "formaction", "xlink:href", "poster", "cite", "data"]);
 

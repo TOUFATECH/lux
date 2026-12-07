@@ -1,13 +1,20 @@
-// Ce que l'appli importe depuis "@toufatech/lux" dans le code serveur.
+// API publique : ce que l'appli importe depuis "@toufatech/lux" (code serveur).
+// Côté navigateur ("use client"), c'est client/index.ts qui est utilisé.
 
-export { signal, computed, effect, batch } from "./signals.js";
-export { notFound, redirect } from "./navigation.js";
-export { getCookies, setCookie, deleteCookie, type CookieOptions } from "./cookies.js";
-export { Fragment } from "./shared.js";
-export type { Signal, Child, Component, VNode } from "./shared.js";
-export type { Metadata } from "./metadata.js";
-export type { JSX } from "./jsx-types.js";
-export type { RateLimit } from "./shared.js";
+// Réglages (lux.config.ts)
+export { defineConfig, type LuxConfig } from "./config/types.js";
+// Réactivité
+
+export { signal, computed, effect, batch } from "./core/signals.js";
+// Navigation et cookies
+export { notFound, redirect } from "./router/navigation.js";
+export { getCookies, setCookie, deleteCookie, type CookieOptions } from "./server/cookies.js";
+// JSX et types
+export { Fragment } from "./core/shared.js";
+export type { Signal, Child, Component, VNode } from "./core/shared.js";
+export type { Metadata } from "./render/metadata.js";
+export type { JSX } from "./core/jsx-types.js";
+export type { Limit as RateLimit } from "./config/types.js";
 
 /** Props reçues par une page. */
 export interface PageProps<P = Record<string, string | string[]>, A = any> {
@@ -27,7 +34,7 @@ export interface ActionArgs<P = Record<string, string | string[]>> {
 /** Props reçues par un layout. */
 export interface LayoutProps<P = Record<string, string | string[]>> {
   params: P;
-  children?: import("./shared.js").Child;
+  children?: import("./core/shared.js").Child;
 }
 
 /** Contexte passé aux routes API. */

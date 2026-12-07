@@ -2,7 +2,7 @@
 // Il cherche chaque <lux-island>, charge le JS du composant au bon moment
 // (selon lux-load) et le remplace par sa version interactive.
 
-import { createVNode } from "../shared.js";
+import { createVNode } from "../core/shared.js";
 import { toDom } from "./dom.js";
 
 async function mount(el: HTMLElement) {

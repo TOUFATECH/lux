@@ -1,7 +1,7 @@
 {
   "name": "@toufatech/lux",
-  "version": "0.1.0",
-  "description": "LUX — framework web full-stack inspiré de Next.js : routage par dossiers, rendu serveur, routes API, îlots interactifs à signaux.",
+  "version": "0.2.0",
+  "description": "LUX — framework web full-stack de TOUFATECH : routage par dossiers, rendu serveur, routes API, îlots à signaux, sécurité intégrée.",
   "type": "module",
   "license": "MIT",
   "author": "TOUFATECH",
@@ -14,27 +14,51 @@
       "default": "./dist/index.js"
     },
     "./jsx-runtime": {
-      "types": "./src/jsx-runtime.ts",
-      "default": "./dist/jsx-runtime.js"
+      "types": "./src/core/jsx-runtime.ts",
+      "default": "./dist/core/jsx-runtime.js"
     },
     "./jsx-dev-runtime": {
-      "types": "./src/jsx-runtime.ts",
-      "default": "./dist/jsx-runtime.js"
+      "types": "./src/core/jsx-runtime.ts",
+      "default": "./dist/core/jsx-runtime.js"
     },
-    "./server-only": "./dist/server-only.js",
-    "./server": "./dist/server.js",
-    "./build": "./dist/build.js"
+    "./server-only": {
+      "types": "./src/security/server-only.ts",
+      "default": "./dist/security/server-only.js"
+    },
+    "./config": {
+      "types": "./src/config/config.ts",
+      "default": "./dist/config/config.js"
+    },
+    "./server": {
+      "types": "./src/server/server.ts",
+      "default": "./dist/server/server.js"
+    },
+    "./build": {
+      "types": "./src/build/build.ts",
+      "default": "./dist/build/build.js"
+    }
   },
-  "files": ["bin", "dist", "src"],
+  "files": [
+    "bin",
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
   "engines": {
-    "node": ">=20"
+    "node": ">=20.12"
   },
   "scripts": {
     "build": "node scripts/build-lib.mjs",
-    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p example",
-    "test": "npm run build && node --test test/lux.test.mjs test/securite.test.mjs",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p examples/demo",
+    "test": "npm run build && node --test \"test/**/*.test.mjs\"",
+    "test:unit": "npm run build && node --test \"test/unit/*.test.mjs\"",
+    "test:security": "npm run build && node --test \"test/security/*.test.mjs\"",
+    "test:browsers": "python3 test/browsers/navigateur.py",
+    "dev": "npm run build && node bin/lux.js dev examples/demo",
+    "check": "node bin/lux.js check examples/demo",
     "audit": "npm audit --omit=dev --audit-level=high",
-    "example": "npm run build && node bin/lux.js dev example"
+    "bench": "node bench/run.mjs"
   },
   "dependencies": {
     "esbuild": "^0.28.2"
@@ -42,5 +66,13 @@
   "devDependencies": {
     "@types/node": "^26.6.11",
     "typescript": "^7.0.2"
-  }
+  },
+  "keywords": [
+    "framework",
+    "ssr",
+    "islands",
+    "signals",
+    "nextjs-alternative",
+    "security"
+  ]
 }
