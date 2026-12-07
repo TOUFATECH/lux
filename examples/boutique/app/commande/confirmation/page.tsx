@@ -18,7 +18,8 @@ export default async function Confirmation({ request, searchParams }: PageProps)
     <>
       <h1>Merci {cmd.adresse!.nom} !</h1>
       <p class="info" data-testid="confirmation">Commande <strong>{cmd.id}</strong> payée : {formatPrix(cmd.panier.total)}.</p>
-      <p>Un e-mail de confirmation part à {cmd.adresse!.email}. Livraison à {cmd.adresse!.commune}.</p>
+      {/* À brancher : l'envoi réel de l'e-mail de confirmation (ex. lib/email.server.ts). */}
+      <p>Livraison à {cmd.adresse!.commune}. Garde ton numéro de commande : il te sera demandé pour tout échange.</p>
       <p><a class="bouton" href="/">Retour à la boutique</a></p>
     </>
   );

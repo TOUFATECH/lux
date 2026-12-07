@@ -21,7 +21,7 @@ import { createMatcher, type RouteEntry } from "../router/router.js";
 import { buildCsp, checkHost, HSTS, productionWarnings, SECURITY_HEADERS } from "../security/headers.js";
 import { clientIp, isCrossSite, isHttps, sameOrigin } from "../security/origin.js";
 import { isLimit, RateLimiter } from "../security/rate-limit.js";
-import { cleanForm, Shield } from "../security/shield.js";
+import { cleanForm, Shield, tokenTime } from "../security/shield.js";
 import { DocumentBuilder } from "./document.js";
 import { ImageService } from "./images.js";
 import { buildRequest, isWrite, METHODS, send, sendBody, sendJson, sendWebResponse, toWebRequest } from "./http.js";
@@ -249,7 +249,9 @@ export function createLuxServer({ root, dev = false, config }: LuxServerOptions)
 
     const result = await mod.action({ request, formData: cleanForm(formData), params });
     if (result instanceof Response) return sendWebResponse(res, result);
-    return renderPage(req, res, url, route, params, 200, result, request);
+    // Réaffichage (ex. erreur de saisie) : le formulaire garde son heure d'origine signée,
+    // pour que l'humain puisse corriger et renvoyer tout de suite.
+    return renderPage(req, res, url, route, params, 200, result, request, tokenTime(formData));
   }
 
   /** Rendu d'une page : la page dans ses layouts, puis le document HTML complet. */
@@ -262,6 +264,7 @@ export function createLuxServer({ root, dev = false, config }: LuxServerOptions)
     status: number,
     actionData?: unknown,
     request?: Request,
+    formSince?: string,
   ) {
     const searchParams = Object.fromEntries(url.searchParams);
     const pathname = url.pathname;
@@ -311,7 +314,7 @@ export function createLuxServer({ root, dev = false, config }: LuxServerOptions)
     const nonce = newNonce();
     const ctx: RenderContext = {
       islands: new Set(),
-      formFields: (delay) => shield.formFields(url.pathname, delay),
+      formFields: (delay) => shield.formFields(url.pathname, delay, formSince),
       islandSrc: (id) => manifest.islands[id] ?? "",
       nonce,
     };

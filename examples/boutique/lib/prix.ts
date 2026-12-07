@@ -5,9 +5,12 @@
 
 export const DEVISE = "EUR";
 
-/** 129900 → « 1 299,00 € » */
+const FORMAT = new Intl.NumberFormat("fr-FR", { style: "currency", currency: DEVISE });
+
+/** 129900 → « 1 299,00 € ». L'espace fine (U+202F) d'Intl est presque invisible dans
+ *  beaucoup de polices : on la remplace par une espace insécable normale. */
 export function formatPrix(centimes: number): string {
-  return new Intl.NumberFormat("fr-FR", { style: "currency", currency: DEVISE }).format(centimes / 100);
+  return FORMAT.format(centimes / 100).replace(/\u202f/g, "\u00a0");
 }
 
 export const MENTION_TVA = "TVA non applicable (Mayotte)";

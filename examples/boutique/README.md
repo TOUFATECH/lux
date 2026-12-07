@@ -26,5 +26,6 @@ La clé live (`sk_live_…`) est refusée hors production.
 - Mention TVA : à confirmer par ton comptable.
 - Catalogue, panier et commandes sont en mémoire : à brancher sur une base (Supabase, Prisma…) dans `lib/*.server.ts`.
 - Photos : remplace les visuels de `public/images/produits/`.
+- E-mails : l'envoi de la confirmation de commande est à brancher (ex. `lib/email.server.ts` avec Nodemailer ou Resend).
 
 Organisation des fichiers : voir [docs/ou-ranger.md](../../docs/ou-ranger.md).

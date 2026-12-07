@@ -29,8 +29,8 @@ export default async function PagePanier({ request, pathname }: PageProps) {
           {panier.lignes.map((l) => (
             <tr>
               <td><a href={`/produits/${l.produit.slug}`}>{l.produit.nom}</a></td>
-              <td>{formatPrix(l.produit.prix)}</td>
-              <td>
+              <td data-label="Prix">{formatPrix(l.produit.prix)}</td>
+              <td data-label="Quantité">
                 <form method="post" lux-delay={0}>
                   <input type="hidden" name="produit" value={l.produit.slug} />
                   <label class="sr-only" for={`q-${l.produit.slug}`}>Quantité</label>
@@ -38,7 +38,7 @@ export default async function PagePanier({ request, pathname }: PageProps) {
                   <button type="submit">OK</button>
                 </form>
               </td>
-              <td>{formatPrix(l.total)}</td>
+              <td data-label="Total"><strong>{formatPrix(l.total)}</strong></td>
               <td>
                 <form method="post" lux-delay={0}>
                   <input type="hidden" name="produit" value={l.produit.slug} />

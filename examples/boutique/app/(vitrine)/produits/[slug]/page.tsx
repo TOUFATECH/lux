@@ -32,7 +32,7 @@ export default async function Fiche({ params, actionData }: PageProps<{ slug: st
     <div class="fiche">
       <Image src={p.image} alt={p.nom} width={600} height={450} sizes="(max-width: 768px) 100vw, 550px" priority />
       <div>
-        <p><a href="/produits">← Catalogue</a></p>
+        <p><a class="retour" href="/produits">← Catalogue</a></p>
         <h1>{p.nom}</h1>
         <p class="prix" style="font-size:1.6rem"><Prix centimes={p.prix} /></p>
         <p>{p.description}</p>

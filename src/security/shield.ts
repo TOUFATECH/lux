@@ -109,9 +109,11 @@ export class Shield {
 
   /** Champs cachés injectés dans chaque <form method="post"> rendu par le serveur.
    *  Le délai minimal est signé dans le jeton : un robot ne peut pas le modifier. */
-  formFields(pathname: string, minDelay?: number): string {
+  formFields(pathname: string, minDelay?: number, since?: string): string {
     if (!this.on) return "";
-    const ts = Date.now().toString(36);
+    // since : heure d'origine d'un formulaire déjà envoyé par un humain (réaffichage après
+    // une erreur) → pas de nouveau délai à attendre pour le corriger.
+    const ts = since && /^[a-z0-9]{1,12}$/.test(since) ? since : Date.now().toString(36);
     const d = Number.isInteger(minDelay) && minDelay! >= 0 && minDelay! <= 60_000 ? minDelay! : this.cfg.security.formMinDelay;
     const token = `${ts}.${d}.${this.sign(`${ts}|${d}|${pathname}`)}`;
     return (
@@ -136,6 +138,9 @@ export class Shield {
     return "ok";
   }
 }
+
+/** Heure d'origine (signée) d'un formulaire validé, pour la conserver au réaffichage. */
+export const tokenTime = (form: FormData): string => String(form.get(TOKEN) ?? "").split(".")[0];
 
 /** Retire les champs techniques avant de passer le formulaire à l'action. */
 export function cleanForm(form: FormData): FormData {

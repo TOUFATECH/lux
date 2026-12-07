@@ -10,13 +10,23 @@ export const metadata: Metadata = {
   icon: "/favicon.svg",
 };
 
-export default function RootLayout({ children }: LayoutProps) {
+// Liens du menu ; le lien de la page affichée est marqué grâce à pathname.
+const MENU = [
+  ["/", "Accueil"],
+  ["/blog/bonjour", "Blog"],
+  ["/javascript", "JavaScript"],
+  ["/a-propos", "À propos"],
+];
+
+export default function RootLayout({ children, pathname }: LayoutProps) {
   return (
     <>
       <header>
         <strong>LUX</strong>
         <nav aria-label="Navigation principale">
-          <a href="/">Accueil</a> · <a href="/blog/bonjour">Blog</a> · <a href="/a-propos">À propos</a>
+          {MENU.map(([href, label]) => (
+            <a href={href} aria-current={(href === "/" ? pathname === "/" : pathname.startsWith(href.split("/").slice(0, 2).join("/"))) ? "page" : undefined}>{label}</a>
+          ))}
         </nav>
       </header>
       <main>{children}</main>

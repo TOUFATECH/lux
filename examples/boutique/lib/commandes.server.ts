@@ -54,7 +54,7 @@ export function marquerPayee(id: string): Commande | undefined {
 export function validerAdresse(a: Adresse): string | null {
   if (a.nom.length < 2 || a.nom.length > 80) return "Indique ton nom.";
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.email) || a.email.length > 120) return "Adresse e-mail invalide.";
-  if (!/^(\+262|0)[\s.]?[1-9]([\s.]?\d{2}){4}$/.test(a.telephone)) return "Numéro de téléphone invalide (ex. 0639 12 34 56).";
+  if (!/^(\+262|0)[\s.]?[1-9]([\s.]?\d{2}){4}$/.test(a.telephone)) return "Numéro de téléphone invalide (ex.\u00a00639\u00a012\u00a034\u00a056).";
   if (a.adresse.length < 5 || a.adresse.length > 200) return "Indique ton adresse.";
   if (!COMMUNES.includes(a.commune)) return "Choisis ta commune.";
   return null;

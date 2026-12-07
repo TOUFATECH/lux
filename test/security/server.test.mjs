@@ -88,3 +88,17 @@ test("Formulaires : délai minimal signé dans le jeton, impossible à modifier"
   const bot = await (await fetch(base + "/clic", { method: "POST", headers: { origin: base }, body: new URLSearchParams({ lux_t: t0, lux_website: "spam" }) })).text();
   assert.doesNotMatch(bot, /id="ok"/);
 });
+
+test("Formulaires : après une erreur, l'humain peut corriger et renvoyer tout de suite", async (t) => {
+  const { base } = await serve(t, project(t));
+  const page = await (await fetch(base + "/a-propos")).text();
+  const t1 = page.match(/name="lux_t" value="([^"]+)"/)[1];
+  await new Promise((r) => setTimeout(r, 1600));
+  const post = (fields) => fetch(base + "/a-propos", { method: "POST", headers: { origin: base }, body: new URLSearchParams(fields) });
+  const erreur = await (await post({ email: "pas-un-mail", lux_t: t1 })).text();
+  assert.match(erreur, /Adresse e-mail invalide/);
+  const t2 = erreur.match(/name="lux_t" value="([^"]+)"/)[1];
+  assert.equal(t2.split(".")[0], t1.split(".")[0], "même heure d'origine signée");
+  // Correction renvoyée immédiatement (< 1,5 s) : acceptée
+  assert.match(await (await post({ email: "ok@toufatech.com", lux_t: t2 })).text(), /est inscrit/);
+});

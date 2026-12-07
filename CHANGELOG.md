@@ -1,5 +1,16 @@
 # Journal des versions
 
+## 0.3.1 — validation visuelle
+
+Revue image par image de toutes les pages (démo + boutique, mobile + ordi) et corrections :
+- **Formulaires** : après une erreur de saisie, le formulaire réaffiché garde son heure d'origine signée → l'humain peut corriger et renvoyer tout de suite (avant : envoi ignoré en silence s'il corrigeait en moins de 1,5 s).
+- Prix : séparateur des milliers visible (« 1 099,00 € » au lieu de « 1099,00 € »).
+- Panier mobile : étiquettes Prix / Quantité / Total.
+- Cibles tactiles agrandies (liens du pied de page, menus, « ← Catalogue ») : WCAG 2.2.
+- Démo : menu espacé avec lien actif (pathname), lien vers la page JavaScript, logo plus contrasté, étiquettes au-dessus des champs, titre de la page docs.
+- Boutique : visuels par catégorie (antenne Starlink, coque), page 404 expliquée, confirmation sans promesse d'e-mail non branché.
+- Outil `test/browsers/captures.py` pour refaire la revue visuelle.
+
 ## 0.3.0 — boutique et images
 
 - **Cookies** : LUX n'en gère plus aucun (outil retiré) ; le développeur gère les siens.

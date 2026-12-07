@@ -60,3 +60,13 @@ table.panier input { width: 4.5rem; }
   .entete nav { order: 3; width: 100%; }
 }
 .totaux p.mention { display: block; font-size: .85rem; }
+
+/* Cibles tactiles confortables (WCAG 2.2 : 24 px minimum, ~40 px visés sur mobile) */
+.pied nav a, .retour { display: inline-block; padding: .55rem .35rem; }
+.entete nav a { padding: .5rem 0; }
+.introuvable p { margin: .5rem 0 1.25rem; }
+/* Panier sur mobile : chaque valeur porte son étiquette (Prix, Quantité, Total) */
+@media (max-width: 600px) {
+  table.panier td[data-label]::before { content: attr(data-label) " : "; color: var(--gris); }
+  table.panier td[data-label="Quantité"] form { display: inline; }
+}

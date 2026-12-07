@@ -1,6 +1,6 @@
 {
   "name": "@toufatech/lux",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "LUX — framework web full-stack de TOUFATECH : routage par dossiers, rendu serveur, routes API, îlots à signaux, sécurité intégrée.",
   "type": "module",
   "license": "MIT",
