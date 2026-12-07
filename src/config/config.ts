@@ -35,7 +35,9 @@ const DEFAULTS: Omit<ResolvedConfig, "security"> & { security: Omit<ResolvedConf
 };
 
 // Un seul secret aléatoire par processus si LUX_SECRET n'est pas défini.
-const RANDOM_SECRET = randomBytes(32).toString("hex");
+// Créé à la première demande (Cloudflare interdit le hasard au chargement du module).
+let randomSecret: string | undefined;
+const fallbackSecret = () => (randomSecret ??= randomBytes(32).toString("hex"));
 
 const env = (k: string) => (process.env[k] === undefined || process.env[k] === "" ? undefined : process.env[k]);
 const off = (k: string) => env(k) === "off" || env(k) === "0" || env(k) === "false";
@@ -64,7 +66,7 @@ export function resolveConfig(user: LuxConfig = {}): ResolvedConfig {
     security: {
       ...d.security,
       shield: off("LUX_SHIELD") ? false : (u.security?.shield ?? d.security.shield),
-      secret: env("LUX_SECRET") ?? RANDOM_SECRET,
+      secret: env("LUX_SECRET") ?? fallbackSecret(),
       secretFromEnv: env("LUX_SECRET") !== undefined,
       rateLimit: num("LUX_RATE_LIMIT") ? { max: num("LUX_RATE_LIMIT")!, window: 60 } : (u.security?.rateLimit ?? d.security.rateLimit),
       writeRateLimit: u.security?.writeRateLimit ?? d.security.writeRateLimit,
@@ -83,6 +85,7 @@ export function resolveConfig(user: LuxConfig = {}): ResolvedConfig {
       widths: [...new Set(u.images?.widths ?? d.images.widths)].sort((a, b) => a - b),
       formats: u.images?.formats ?? d.images.formats,
       quality: u.images?.quality ?? d.images.quality,
+      loader: u.images?.loader,
     },
     build: {
       browsers: u.build?.browsers ?? d.build.browsers,

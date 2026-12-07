@@ -26,8 +26,11 @@ export interface ImageProps {
 /** Réglages partagés par le serveur (largeurs autorisées, formats, version des fichiers). */
 export interface ImageRuntime {
   widths: number[];
+  /** Formats proposés en <source>. Vide : la plateforme choisit le format (Vercel, Cloudflare). */
   formats: ("avif" | "webp")[];
   version(src: string): string | null;
+  /** Adresse d'une image redimensionnée (sinon : service LUX /_lux/image). null = pas d'optimisation. */
+  url?: ((src: string, width: number, format: string) => string) | null;
 }
 
 const KEY = Symbol.for("lux.images");
@@ -60,13 +63,14 @@ export function Image(props: ImageProps): VNode {
   }
 
   const rt = runtime();
+  if (rt.url === null) return createVNode("img", { ...imgProps, src }); // plateforme sans optimiseur
   const v = rt.version(src);
   // Jusqu'à 2× la largeur d'affichage (écrans haute densité).
   let widths = rt.widths.filter((w) => w <= width * 2);
   if (widths.length === 0) widths = [rt.widths[0]];
   const fallback = /\.png$/i.test(src) ? "png" : "jpeg";
   const url = (w: number, f: string) =>
-    `/_lux/image?src=${encodeURIComponent(src)}&w=${w}&f=${f}${v ? `&v=${v}` : ""}`;
+    rt.url ? rt.url(src, w, f) : `/_lux/image?src=${encodeURIComponent(src)}&w=${w}&f=${f}${v ? `&v=${v}` : ""}`;
   const srcset = (f: string) => widths.map((w) => `${url(w, f)} ${w}w`).join(", ");
   const finalSizes = sizes ?? `(max-width: ${width}px) 100vw, ${width}px`;
   const closest = widths.find((w) => w >= width) ?? widths[widths.length - 1];

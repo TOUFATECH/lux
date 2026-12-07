@@ -22,8 +22,13 @@ export function loadEnvFiles(root: string, mode: "development" | "production") {
 /** Lit lux.config.ts (compilé à la volée) et renvoie les réglages complets. */
 export async function loadConfig(root: string, mode: "development" | "production"): Promise<ResolvedConfig> {
   loadEnvFiles(root, mode);
+  return resolveConfig(await loadUserConfig(root));
+}
+
+/** Contenu brut de lux.config.ts (sans les valeurs par défaut ni l'environnement). */
+export async function loadUserConfig(root: string): Promise<LuxConfig> {
   const file = CONFIG_FILES.map((f) => join(root, f)).find(existsSync);
-  if (!file) return resolveConfig({});
+  if (!file) return {};
 
   const dir = mkdtempSync(join(tmpdir(), "lux-config-"));
   try {
@@ -40,7 +45,8 @@ export async function loadConfig(root: string, mode: "development" | "production
     });
     const mod = await import(pathToFileURL(out).href);
     const user: LuxConfig = mod.default ?? {};
-    return resolveConfig(user);
+    resolveConfig(user); // vérifie les valeurs tout de suite (message clair en cas d'erreur)
+    return user;
   } catch (e) {
     throw new Error(`LUX : impossible de lire ${file} — ${(e as Error).message}`);
   } finally {

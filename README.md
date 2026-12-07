@@ -17,7 +17,7 @@ Détails et méthode : [docs/performance.md](docs/performance.md)
 ```bash
 npm install
 npm run dev        # lance la démo sur http://localhost:3000
-npm test           # 38 tests : unités, intégration, sécurité, boutique de bout en bout
+npm test           # 41 tests : unités, intégration, sécurité, boutique de bout en bout
 ```
 
 ## Un projet LUX
@@ -51,7 +51,8 @@ export default async function Page() {
 | [Composants](docs/composants.md) | Îlots, signaux, `lux-load`, `<Image>`, JS ou TS |
 | [Réglages](docs/reglages.md) | `lux.config.ts`, `.env`, variables d'environnement |
 | [Sécurité](docs/securite.md) | LUX Shield, LUX Check, failles bloquées, tests |
-| [Performance](docs/performance.md) | Mesures contre Next.js, accélérations |
+| [Déploiement](docs/deploiement.md) | Node, Docker, Cloudflare Workers, Vercel, site statique |
+| [Performance](docs/performance.md) | Mesures contre Next.js, Nuxt, Vue ; accélérations |
 | [Navigateurs](docs/navigateurs.md) | Compatibilité et tests Chrome / Safari / Firefox |
 | [Architecture](docs/architecture.md) | Organisation du code de LUX |
 
@@ -72,9 +73,7 @@ lux/
 ## Feuille de route
 
 1. `lux create mon-site` : nouveau projet en une commande
-2. `lux export` : site statique (Cloudflare Pages, hébergement simple)
-3. Adaptateurs Vercel, Cloudflare Workers, Docker
-4. Cache et limites partagés via Redis (plusieurs serveurs)
-5. Rendu en streaming
+2. Cache et limites partagés (Redis, Cloudflare KV) pour plusieurs serveurs
+3. Rendu en streaming
 
 Licence MIT — TOUFATECH, Mayotte.

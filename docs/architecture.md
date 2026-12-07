@@ -20,10 +20,13 @@ src/
 ├── render/             Rendu HTML
 │   ├── render.ts         JSX → HTML, îlots, rendu parallèle
 │   ├── image.ts          composant <Image>
+│   ├── image-loaders.ts  optimiseurs d'images Vercel / Cloudflare
 │   └── metadata.ts       balises SEO du <head>
-├── server/             Serveur HTTP
-│   ├── server.ts         chef d'orchestre (ordre de traitement d'une requête)
-│   ├── http.ts           lire une requête, envoyer une réponse (ETag, compression)
+├── server/             Serveur
+│   ├── app.ts            CŒUR : Request → Response, sans disque ni http (Node, Vercel, Cloudflare)
+│   ├── server.ts         adaptateur Node (fichiers, images, rechargement dev)
+│   ├── node-io.ts        passerelle requête/réponse Node ⇄ cœur (aussi pour Vercel)
+│   ├── http.ts           lecture du corps, Request standard
 │   ├── static.ts         fichiers statiques (public/, /_lux/)
 │   ├── document.ts       document HTML complet (CSS, préchargements, navigation instantanée)
 │   ├── page-cache.ts     cache des pages
@@ -40,6 +43,7 @@ src/
 ├── build/              Compilation
 │   ├── build.ts          étapes du build (atomique)
 │   ├── plugins.ts        plugins esbuild (use client, garde-fous)
+│   ├── targets.ts        cibles de déploiement : cloudflare, vercel, static
 │   └── manifest.ts       contrat entre le build et le serveur
 ├── cli/
 │   └── cli.ts            commandes lux dev/build/start/check/audit

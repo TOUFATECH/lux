@@ -3,7 +3,8 @@
 import sys, time
 from playwright.sync_api import sync_playwright
 
-B = "http://localhost:3460"
+import os
+B = os.environ.get("LUX_URL", "http://localhost:3460")
 NAVIGATEURS = sys.argv[1:] or ["chromium"]
 erreurs = []
 
@@ -20,13 +21,13 @@ with sync_playwright() as p:
             pg.on("pageerror", lambda e: erreurs.append(f"{nav}/{nom}: {e}"))
 
             pg.goto(B + "/")
-            imgs = pg.locator("main picture img")
+            imgs = pg.locator("main img")
             imgs.first.wait_for()
             pg.wait_for_load_state("networkidle")
             src = imgs.first.evaluate("i => i.currentSrc")
             ok = imgs.first.evaluate("i => i.complete && i.naturalWidth > 0")
-            fmt = "avif" if "f=avif" in src else "webp" if "f=webp" in src else src
-            print(f"{nav}/{nom} accueil : image chargée={ok}, format={fmt}, largeur={src.split('w=')[1].split('&')[0]}")
+            fmt = "avif" if "f=avif" in src else "webp" if "f=webp" in src else "origine (sans optimiseur)"
+            print(f"{nav}/{nom} accueil : image chargée={ok}, format={fmt}, largeur={src.split("w=")[1].split("&")[0] if "w=" in src else "native"}")
             if nom == "mobile": pg.screenshot(path=f"/tmp/luxtest/boutique-accueil-{nom}.png", full_page=True)
 
             pg.click("text=iPhone 16 128 Go")

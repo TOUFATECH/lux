@@ -6,17 +6,18 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait, Select
 from selenium.webdriver.support import expected_conditions as EC
 
-B = "http://localhost:3460"
+import os
+B = os.environ.get("LUX_URL", "http://localhost:3460")
 opts = webdriver.WebKitGTKOptions(); opts.add_argument("--automation")
 d = webdriver.WebKitGTK(options=opts); w = WebDriverWait(d, 10)
 try:
     d.set_window_size(390, 844)
     d.get(B + "/")
     d.execute_script("window.__err=[];addEventListener('error',e=>__err.push(e.message));document.addEventListener('securitypolicyviolation',e=>__err.push('CSP '+e.violatedDirective))")
-    img = w.until(EC.presence_of_element_located((By.CSS_SELECTOR, "main picture img")))
+    img = w.until(EC.presence_of_element_located((By.CSS_SELECTOR, "main img")))
     w.until(lambda _: d.execute_script("return arguments[0].complete && arguments[0].naturalWidth>0", img))
     src = d.execute_script("return arguments[0].currentSrc", img)
-    print("  ✓ accueil, image :", "avif" if "f=avif" in src else "webp" if "f=webp" in src else src)
+    print("  ✓ accueil, image :", "avif" if "f=avif" in src else "webp" if "f=webp" in src else "origine (sans optimiseur)")
     errs = d.execute_script("return window.__err")
     titre = d.find_element(By.XPATH, "//h3[normalize-space()='iPhone 16 128 Go']")
     d.execute_script("arguments[0].scrollIntoView({block:'center'})", titre)

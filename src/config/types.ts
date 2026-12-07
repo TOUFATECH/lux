@@ -55,6 +55,9 @@ export interface LuxConfig {
     formats?: ("avif" | "webp")[];
     /** Qualité 30–95. Défaut : 75 */
     quality?: number;
+    /** Qui optimise les images : "lux" (Node), "vercel", "cloudflare" (Image Transformations
+     *  activées sur la zone), "none". Défaut : selon la cible de déploiement. */
+    loader?: "lux" | "vercel" | "cloudflare" | "none";
   };
   build?: {
     /** Navigateurs visés par le JS des îlots */
@@ -82,7 +85,7 @@ export interface ResolvedConfig {
     formMaxAge: number;
   };
   performance: { prefetch: "prerender" | "prefetch" | "off"; inlineCss: number; pageCacheSize: number };
-  images: { widths: number[]; formats: ("avif" | "webp")[]; quality: number };
+  images: { widths: number[]; formats: ("avif" | "webp")[]; quality: number; loader?: "lux" | "vercel" | "cloudflare" | "none" };
   build: { browsers: string[]; sourcemap: boolean };
 }
 

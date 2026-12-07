@@ -10,7 +10,8 @@ import { spawnSync } from "node:child_process";
 import { watch } from "node:fs";
 import { resolve } from "node:path";
 import { build } from "../build/build.js";
-import { loadConfig, loadEnvFiles } from "../config/load.js";
+import { loadConfig, loadEnvFiles, loadUserConfig } from "../config/load.js";
+import { buildTarget, TARGETS, type Target } from "../build/targets.js";
 import type { ResolvedConfig } from "../config/config.js";
 import { checkProject, printFindings } from "../security/check.js";
 import { createLuxServer } from "../server/server.js";
@@ -23,14 +24,16 @@ const flag = (name: string) => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
 };
-const dirArg = args.slice(1).find((a, i, all) => !a.startsWith("--") && !all[i - 1]?.startsWith("--"));
+const VALUED = new Set(["--port", "--target"]);
+const dirArg = args.slice(1).find((a, i, all) => !a.startsWith("--") && !VALUED.has(all[i - 1] ?? ""));
 const root = resolve(dirArg ?? ".");
 
 const HELP = `
   LUX — framework web de TOUFATECH
 
   lux dev   [dossier] [--port 3000]   développement (recompile et recharge)
-  lux build [dossier]                 compilation de production
+  lux build [dossier] [--target node|cloudflare|vercel|static]
+                                      compilation de production (+ fichiers de déploiement)
   lux start [dossier] [--port 3000]   sert la version compilée
   lux check [dossier]                 contrôle de sécurité du code
   lux audit [dossier]                 code + failles connues des dépendances
@@ -90,9 +93,14 @@ async function main() {
     case "dev":
       return dev();
     case "build": {
-      console.log("\n  LUX — compilation de production");
+      const target = (flag("--target") ?? "node") as Target;
+      if (!TARGETS.includes(target)) throw new Error(`Cible inconnue « ${target} » (node, cloudflare, vercel, static)`);
+      console.log(`\n  LUX — compilation de production (cible : ${target})`);
       const cfg = await loadConfig(root, "production");
-      return timed("Compilé", () => build({ root, config: cfg }));
+      await timed("Compilé", () => build({ root, config: cfg }));
+      const summary = await buildTarget(root, target, cfg, await loadUserConfig(root));
+      console.log(`  ✓ ${summary}`);
+      return;
     }
     case "start": {
       const cfg = await loadConfig(root, "production");
