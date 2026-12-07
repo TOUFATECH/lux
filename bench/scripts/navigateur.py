@@ -37,9 +37,11 @@ def run(url, label, throttle):
             ctx.close()
         b.close()
     med = lambda k: statistics.median(r[k] for r in res)
-    print(f"{label:8} FCP {med('fcp'):6.0f} ms | interactif {med('tti'):6.0f} ms | JS {med('js')/1024:6.1f} Ko | total {med('total')/1024:6.1f} Ko")
+    print(f"{label:11} FCP {med('fcp'):6.0f} ms | interactif {med('tti'):6.0f} ms | JS {med('js')/1024:6.1f} Ko | total {med('total')/1024:6.1f} Ko")
 
+CIBLES = [("Next.js", "http://localhost:3500/"), ("Nuxt (Vue)", "http://localhost:3502/"),
+          ("Vue seul", "http://localhost:3503/"), ("LUX", "http://localhost:3501/")]
 for throttle in (False, True):
     print("== Mobile 4G + CPU x4 ==" if throttle else "== Réseau local, sans bridage ==")
-    run("http://localhost:3500/", "Next.js", throttle)
-    run("http://localhost:3501/", "LUX", throttle)
+    for label, url in CIBLES:
+        run(url, label, throttle)

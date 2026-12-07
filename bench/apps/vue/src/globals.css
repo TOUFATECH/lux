@@ -1,0 +1,13 @@
+/* Styles globaux de l'appli d'exemple */
+:root { --accent: #6d28d9; --fond: #0f0f14; --texte: #f4f4f5; --gris: #a1a1aa; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: var(--fond); color: var(--texte); line-height: 1.6; }
+header, main, footer { max-width: 860px; margin: 0 auto; padding: 1rem 1.25rem; }
+header { display: flex; gap: 1.25rem; align-items: center; border-bottom: 1px solid #27272a; }
+header strong { color: var(--accent); font-size: 1.3rem; letter-spacing: .1em; margin-right: auto; }
+a { color: #c4b5fd; }
+button { background: var(--accent); color: #fff; border: 0; border-radius: .5rem; padding: .6rem 1rem; font-size: 1rem; cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+input { padding: .55rem .75rem; border-radius: .5rem; border: 1px solid #3f3f46; background: #18181b; color: var(--texte); font-size: 1rem; }
+.carte { border: 1px solid #27272a; border-radius: .75rem; padding: 1rem 1.25rem; margin: 1rem 0; background: #16161d; }
+footer { color: var(--gris); font-size: .9rem; border-top: 1px solid #27272a; }

@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 0.3.2 — comparatif élargi
+
+- Comparatif mesuré LUX / Next.js 16.5 / Nuxt 4.7 (Vue) / Vue 3.5 seul : build, débit, poids, mobile, mémoire, dépendances (docs/performance.md).
+- Pages de test Nuxt et Vue ajoutées dans bench/apps.
+
 ## 0.3.1 — validation visuelle
 
 Revue image par image de toutes les pages (démo + boutique, mobile + ordi) et corrections :

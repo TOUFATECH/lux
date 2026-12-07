@@ -3,12 +3,12 @@
 Framework full-stack sur le modèle de Next.js : routage par dossiers, rendu serveur, layouts, routes API, composants interactifs.
 **Plus léger, plus rapide, protégé par défaut.** JavaScript ou TypeScript, au choix.
 
-| | Next.js 16.5 | LUX |
-|---|---|---|
-| Build | 3,95 s | **0,14 s** |
-| Requêtes/s (bouclier actif) | 480 | **6 477** |
-| JavaScript envoyé | 136 Ko | **4,3 Ko** |
-| Interactif sur mobile 4G | 639 ms | **415 ms** |
+| | Next.js 16.5 | Nuxt 4.7 (Vue) | **LUX** |
+|---|---|---|---|
+| Build | 5,4 s | 8,0 s | **0,15 s** |
+| Requêtes/s | 304–355 | 700–758 | **4 087–5 128** |
+| JavaScript envoyé | 136 Ko | 67 Ko | **4,5 Ko** |
+| Interactif sur mobile 4G | 846 ms | 467–524 ms | **470–497 ms** |
 
 Détails et méthode : [docs/performance.md](docs/performance.md)
 
@@ -17,7 +17,7 @@ Détails et méthode : [docs/performance.md](docs/performance.md)
 ```bash
 npm install
 npm run dev        # lance la démo sur http://localhost:3000
-npm test           # 37 tests : unités, intégration, sécurité, boutique de bout en bout
+npm test           # 38 tests : unités, intégration, sécurité, boutique de bout en bout
 ```
 
 ## Un projet LUX
