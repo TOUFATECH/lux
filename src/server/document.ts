@@ -1,10 +1,8 @@
 // Assemblage du document HTML complet : <head> (SEO, CSS, préchargements,
 // navigation instantanée) + <body>.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Manifest } from "../build/manifest.js";
-import type { ResolvedConfig } from "../config/config.js";
+import type { ResolvedConfig } from "../config/types.js";
 import { renderHead, type mergeMetadata } from "../render/metadata.js";
 import { escapeAttr } from "../render/render.js";
 
@@ -16,27 +14,25 @@ const NO_PRERENDER =
   "a[href*=signout i], a[href*=sign-out i], a[href*=supprimer i], a[href*=delete i]";
 
 export class DocumentBuilder {
-  private cssText = new Map<string, string>();
+  private rulesJson: string | null = null;
 
   constructor(
     private getManifest: () => Manifest,
     private cfg: ResolvedConfig,
     private dev: boolean,
-    private clientDir: string,
   ) {}
 
-  /** Vide le cache des CSS (après une recompilation). */
-  reset() {
-    this.cssText.clear();
+  /** Rien à vider : le CSS vient du manifeste, rechargé avec lui. */
+  reset() {}
+
+  /** Contenu d'un CSS (stocké dans le manifeste au build ; Infinity = trop gros pour être inclus). */
+  private readCss(href: string): string {
+    return this.getManifest().cssText?.[href] ?? "";
   }
 
-  private readCss(href: string): string {
-    let t = this.cssText.get(href);
-    if (t === undefined) {
-      t = readFileSync(join(this.clientDir, href.slice("/_lux/".length)), "utf8");
-      this.cssText.set(href, t);
-    }
-    return t;
+  private cssSize(href: string): number {
+    const t = this.getManifest().cssText?.[href];
+    return t === undefined ? Infinity : t.length;
   }
 
   /** CSS d'une page : ceux de ses layouts puis le sien. */
@@ -48,7 +44,7 @@ export class DocumentBuilder {
   /** Vitesse : un petit CSS est inclus dans la page (un aller-retour réseau en moins). */
   shouldInline(css: string[]): boolean {
     const limit = this.cfg.performance.inlineCss;
-    return !this.dev && limit > 0 && css.reduce((n, h) => n + this.readCss(h).length, 0) < limit;
+    return !this.dev && limit > 0 && css.reduce((n, h) => n + this.cssSize(h), 0) < limit;
   }
 
   /** En-tête Link de préchargement (Cloudflare le transforme en 103 Early Hints). */
@@ -105,8 +101,11 @@ export class DocumentBuilder {
       where: { and: [{ href_matches: "/*" }, { not: { href_matches: "/api/*" } }, { not: { selector_matches: NO_PRERENDER } }] },
       eagerness: "moderate",
     };
-    const rules = mode === "prefetch" ? { prefetch: [rule] } : { prerender: [rule], prefetch: [{ ...rule, eagerness: "conservative" }] };
-    return `<script type="speculationrules" nonce="${n}">${JSON.stringify(rules)}</script>`;
+    // Calculé une seule fois (seul le nonce change d'une page à l'autre).
+    this.rulesJson ??= JSON.stringify(
+      mode === "prefetch" ? { prefetch: [rule] } : { prerender: [rule], prefetch: [{ ...rule, eagerness: "conservative" }] },
+    );
+    return `<script type="speculationrules" nonce="${n}">${this.rulesJson}</script>`;
   }
 
   /** Développement : la page se recharge toute seule après chaque recompilation. */

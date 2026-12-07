@@ -87,7 +87,7 @@ async function compile(root: string, out: string, dev: boolean, cfg: ResolvedCon
   writeFileSync(join(out, "server", "package.json"), '{"type":"module"}\n');
 
   // 2. CSS importé par les layouts et pages, avec empreinte (cache d'un an).
-  const css = copyCss(root, out, Object.keys(scan.entries), server.metafile!);
+  const { css, cssText } = copyCss(root, out, Object.keys(scan.entries), server.metafile!);
 
   // 3. Navigateur
   const client = await compileClient(root, out, dev, cfg);
@@ -102,14 +102,16 @@ async function compile(root: string, out: string, dev: boolean, cfg: ResolvedCon
     notFound: scan.notFound,
     rootLayout: scan.rootLayout,
     css,
+    cssText,
     ...client,
   };
   writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest, null, 2));
   return manifest;
 }
 
-function copyCss(root: string, out: string, names: string[], meta: esbuild.Metafile): Record<string, string[]> {
+function copyCss(root: string, out: string, names: string[], meta: esbuild.Metafile) {
   const css: Record<string, string[]> = {};
+  const cssText: Record<string, string> = {};
   mkdirSync(join(out, "client", "css"), { recursive: true });
   for (const name of names) {
     const output = meta.outputs[relative(root, join(out, "server", name + ".js"))];
@@ -119,8 +121,11 @@ function copyCss(root: string, out: string, names: string[], meta: esbuild.Metaf
     const file = `${name.replace(/[^A-Za-z0-9]+/g, "_")}-${hash}.css`;
     copyFileSync(src, join(out, "client", "css", file));
     css[name] = [`/_lux/css/${file}`];
+    // Contenu gardé dans le manifeste (jusqu'à 64 Ko) pour pouvoir l'inclure dans la page.
+    const text = readFileSync(src, "utf8");
+    if (text.length <= 65_536) cssText[css[name][0]] = text;
   }
-  return css;
+  return { css, cssText };
 }
 
 /** Compile les îlots. Chaque fichier porte une empreinte (Counter-K3J2.js). */

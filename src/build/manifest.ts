@@ -10,6 +10,8 @@ export interface Manifest {
   rootLayout?: string;
   /** nom de sortie (page ou layout) → feuilles de style à charger */
   css: Record<string, string[]>;
+  /** contenu des feuilles de style (pour les inclure dans la page sans lire le disque) */
+  cssText: Record<string, string>;
   /** îlot → URL de son JS (avec empreinte) */
   islands: Record<string, string>;
   /** URL du script de démarrage (avec empreinte) */

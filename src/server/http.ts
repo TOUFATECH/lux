@@ -1,14 +1,7 @@
-// Outils HTTP : lire une requête, la convertir en Request standard, envoyer une réponse
-// (avec ETag et compression Brotli/gzip).
+// Outils HTTP pour Node : lire une requête, la convertir en Request standard, réponses simples.
 
-import { createHash } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { brotliCompressSync, constants as zlib, gzipSync } from "node:zlib";
 
-/** Méthodes HTTP acceptées (les autres reçoivent 405). */
-export const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
-
-export const isWrite = (method: string) => method !== "GET" && method !== "HEAD" && method !== "OPTIONS";
 
 /** Lit le corps de la requête. null = trop volumineux. */
 export function readBody(req: IncomingMessage, maxSize: number): Promise<Buffer | null> {
@@ -53,12 +46,6 @@ export async function toWebRequest(req: IncomingMessage, url: URL, maxBody: numb
   return buildRequest(req, url, https, body);
 }
 
-/** Envoie une Response standard (routes API, actions). */
-export async function sendWebResponse(res: ServerResponse, response: Response, headOnly = false) {
-  res.statusCode = response.status;
-  response.headers.forEach((v, k) => res.setHeader(k, v));
-  res.end(headOnly ? null : Buffer.from(await response.arrayBuffer()));
-}
 
 /** Réponse simple (texte ou HTML court). */
 export function send(res: ServerResponse, status: number, body: string, type = "text/plain; charset=utf-8") {
@@ -67,8 +54,6 @@ export function send(res: ServerResponse, status: number, body: string, type = "
   res.end(body);
 }
 
-export const sendJson = (res: ServerResponse, status: number, data: unknown) =>
-  send(res, status, JSON.stringify(data), "application/json; charset=utf-8");
 
 /** Choisit la meilleure compression acceptée par le navigateur. */
 export function pickEncoding(req: IncomingMessage): "br" | "gzip" | null {
@@ -78,23 +63,3 @@ export function pickEncoding(req: IncomingMessage): "br" | "gzip" | null {
   return null;
 }
 
-/** Envoie un contenu texte avec ETag (304 si inchangé) et compression au-delà d'1 Ko. */
-export function sendBody(req: IncomingMessage, res: ServerResponse, status: number, body: string, type: string, cache = "no-cache") {
-  const etag = `W/"${createHash("sha1").update(body).digest("base64url").slice(0, 16)}"`;
-  res.setHeader("Vary", "Accept-Encoding");
-  res.setHeader("Cache-Control", cache);
-  if (status === 200) {
-    res.setHeader("ETag", etag);
-    if (req.headers["if-none-match"] === etag) {
-      res.writeHead(304);
-      return void res.end();
-    }
-  }
-  let buf: Buffer = Buffer.from(body);
-  const enc = buf.length > 1024 ? pickEncoding(req) : null;
-  if (enc === "br") buf = brotliCompressSync(buf, { params: { [zlib.BROTLI_PARAM_QUALITY]: 4 } });
-  else if (enc === "gzip") buf = gzipSync(buf, { level: 6 });
-  if (enc) res.setHeader("Content-Encoding", enc);
-  res.writeHead(status, { "Content-Type": type, "Content-Length": buf.length });
-  res.end(req.method === "HEAD" ? undefined : buf);
-}

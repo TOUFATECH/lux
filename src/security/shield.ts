@@ -8,9 +8,7 @@
 //     d'affichage, injectés tout seuls dans chaque <form method="post">.
 
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { IncomingMessage } from "node:http";
 import type { ResolvedConfig } from "../config/config.js";
-import { clientIp } from "./origin.js";
 import { RateLimiter } from "./rate-limit.js";
 
 // Outils d'attaque automatiques identifiés par leur User-Agent.
@@ -43,12 +41,10 @@ export class Shield {
   }
 
   /** Contrôle exécuté sur chaque requête, avant tout le reste. */
-  inspect(req: IncomingMessage, pathname: string): ShieldVerdict {
+  inspect(method: string, pathname: string, ua: string, ip: string): ShieldVerdict {
     if (!this.on) return { ok: true };
-    const ip = clientIp(req, this.cfg.server.trustProxy);
     const now = Date.now();
-    const method = (req.method ?? "GET").toUpperCase();
-    const ua = req.headers["user-agent"] ?? "";
+    method = method.toUpperCase();
 
     const banEnd = this.banned.get(ip);
     if (banEnd && banEnd > now) return { ok: false, status: 403, message: "Accès refusé." };
@@ -78,8 +74,8 @@ export class Shield {
   }
 
   /** Signale un robot repéré par un formulaire (honeypot, envoi trop rapide). */
-  reportBot(req: IncomingMessage) {
-    if (this.on) this.strike(clientIp(req, this.cfg.server.trustProxy), Date.now());
+  reportBot(ip: string) {
+    if (this.on) this.strike(ip, Date.now());
   }
 
   // Trop de comportements suspects → IP bannie (pas en dev).

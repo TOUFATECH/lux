@@ -37,3 +37,25 @@ export function isCrossSite(req: IncomingMessage, trustProxy: boolean): boolean 
   if (req.headers.origin) return !sameOrigin(req, trustProxy);
   return false;
 }
+
+/** Lecture d'un en-tête, quelle que soit la plateforme. */
+export type HeaderReader = (name: string) => string | null;
+
+/** Version « en-têtes » de sameOrigin (Request standard, toutes plateformes). */
+export function sameOriginHeaders(header: HeaderReader, trustProxy: boolean): boolean {
+  const host = (trustProxy && header("x-forwarded-host")) || header("host");
+  const source = header("origin") ?? header("referer");
+  if (!host || !source) return false;
+  try {
+    return new URL(source).host === host;
+  } catch {
+    return false;
+  }
+}
+
+/** Version « en-têtes » de isCrossSite. */
+export function isCrossSiteHeaders(header: HeaderReader, trustProxy: boolean): boolean {
+  if (header("sec-fetch-site") === "cross-site") return true;
+  if (header("origin")) return !sameOriginHeaders(header, trustProxy);
+  return false;
+}

@@ -32,17 +32,19 @@ const VOID = new Set([
 // Noms de balise et d'attribut autorisés : bloque l'injection via un nom forgé.
 const SAFE_NAME = /^[a-zA-Z][a-zA-Z0-9:._-]*$/;
 
+// Vitesse : la plupart des textes n'ont aucun caractère spécial → renvoyés tels quels.
+const HTML_SPECIAL = /[&<>]/;
+const ATTR_SPECIAL = /[&<>"']/;
+const ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
 /** Échappe le texte placé entre balises (protection XSS). */
 export function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+  return HTML_SPECIAL.test(s) ? s.replace(/[&<>]/g, (c) => ENTITIES[c]) : s;
 }
 
 /** Échappe une valeur d'attribut (toujours entre guillemets doubles). */
 export function escapeAttr(s: string): string {
-  return escapeHtml(s).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  return ATTR_SPECIAL.test(s) ? s.replace(/[&<>"']/g, (c) => ENTITIES[c]) : s;
 }
 
 /** Convertit { fontSize: 12 } en "font-size:12px". */

@@ -30,8 +30,25 @@ const DEFAULT_CSP: Record<string, string> = {
   "object-src": "'none'",
 };
 
+// Vitesse : la CSP d'une page est assemblée une fois, puis seul le nonce est remplacé.
+const cspCache = new WeakMap<object, string>();
+
 /** Assemble la CSP : défaut LUX + lux.config (security.csp) + `export const csp` des layouts et de la page. */
 export function buildCsp(cfg: ResolvedConfig, mods: Record<string, any>[], nonce: string): string {
+  return cspTemplate(cfg, mods).split("{nonce}").join(nonce);
+}
+
+function cspTemplate(cfg: ResolvedConfig, mods: Record<string, any>[]): string {
+  // Clé : le module de la page (ses layouts sont toujours les mêmes pour une page donnée).
+  const page = mods[mods.length - 1];
+  const hit = page ? cspCache.get(page) : undefined;
+  if (hit !== undefined) return hit;
+  const t = assembleCsp(cfg, mods);
+  if (page) cspCache.set(page, t);
+  return t;
+}
+
+function assembleCsp(cfg: ResolvedConfig, mods: Record<string, any>[]): string {
   if (cfg.security.csp === false) return "";
   const directives: Record<string, string> = { ...DEFAULT_CSP, ...cfg.security.csp };
   for (const mod of mods) {
@@ -39,7 +56,7 @@ export function buildCsp(cfg: ResolvedConfig, mods: Record<string, any>[], nonce
     if (mod.csp && typeof mod.csp === "object") Object.assign(directives, mod.csp);
   }
   return Object.entries(directives)
-    .map(([k, v]) => `${k} ${v.replace("{nonce}", nonce)}`.trim())
+    .map(([k, v]) => `${k} ${v}`.trim())
     .join("; ");
 }
 
