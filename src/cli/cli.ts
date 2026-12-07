@@ -4,6 +4,7 @@
 //   lux start [dossier]  → sert la version compilée
 //   lux check [dossier]  → contrôle de sécurité du code
 //   lux audit [dossier]  → contrôle du code + failles connues des dépendances npm
+//   lux doctor [dossier] → vérifie l'installation (Node, dépendances, réglages, sécurité)
 // Options : --port 3000. Réglages : lux.config.ts et fichiers .env du projet.
 
 import { spawnSync } from "node:child_process";
@@ -15,6 +16,17 @@ import { buildTarget, TARGETS, type Target } from "../build/targets.js";
 import type { ResolvedConfig } from "../config/config.js";
 import { checkProject, printFindings } from "../security/check.js";
 import { createLuxServer } from "../server/server.js";
+import { doctor, NODE_MIN, aideNode } from "./doctor.js";
+import { readFileSync } from "node:fs";
+
+// Version de LUX (lue dans son package.json).
+const VERSION: string = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version;
+
+// Node trop ancien : message clair plutôt qu'une erreur obscure plus loin.
+if (Number(process.versions.node.split(".")[0]) < NODE_MIN) {
+  console.error(`\n  ✗ LUX demande Node.js ${NODE_MIN} ou plus récent (tu as ${process.versions.node}).\n    → ${aideNode()}\n`);
+  process.exit(1);
+}
 
 process.setSourceMapsEnabled(true);
 
@@ -29,7 +41,7 @@ const dirArg = args.slice(1).find((a, i, all) => !a.startsWith("--") && !VALUED.
 const root = resolve(dirArg ?? ".");
 
 const HELP = `
-  LUX — framework web de TOUFATECH
+  LUX ${VERSION} — framework web de TOUFATECH
 
   lux dev   [dossier] [--port 3000]   développement (recompile et recharge)
   lux build [dossier] [--target node|cloudflare|vercel|static]
@@ -37,6 +49,8 @@ const HELP = `
   lux start [dossier] [--port 3000]   sert la version compilée
   lux check [dossier]                 contrôle de sécurité du code
   lux audit [dossier]                 code + failles connues des dépendances
+  lux doctor [dossier]                vérifie Node, dépendances, réglages et sécurité
+  lux --version
 
   Réglages : lux.config.ts (projet) et .env (secrets). Voir docs/reglages.md
 `;
@@ -115,9 +129,16 @@ async function main() {
       console.log("\n  LUX Audit — code et dépendances");
       const errors = printFindings(checkProject(root));
       console.log("\n  Dépendances (npm audit, failles hautes et critiques) :");
-      const r = spawnSync("npm", ["audit", "--omit=dev", "--audit-level=high"], { cwd: root, stdio: "inherit" });
+      const r = spawnSync("npm", ["audit", "--omit=dev", "--audit-level=high"], { cwd: root, stdio: "inherit", shell: process.platform === "win32" });
       process.exit(errors > 0 || r.status !== 0 ? 1 : 0);
     }
+    case "doctor":
+      process.exit(await doctor(root, VERSION));
+    case "--version":
+    case "-v":
+    case "version":
+      console.log(VERSION);
+      return;
     case undefined:
     case "help":
     case "--help":

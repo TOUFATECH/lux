@@ -1,0 +1,10 @@
+node_modules/
+.lux/
+.lux-next/
+.lux-old/
+.lux-cache/
+.vercel/
+.wrangler/
+.env
+.env.*
+!.env.example

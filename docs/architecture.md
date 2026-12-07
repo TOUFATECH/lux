@@ -46,7 +46,8 @@ src/
 │   ├── targets.ts        cibles de déploiement : cloudflare, vercel, static
 │   └── manifest.ts       contrat entre le build et le serveur
 ├── cli/
-│   └── cli.ts            commandes lux dev/build/start/check/audit
+│   ├── cli.ts            commandes lux dev/build/start/check/audit/doctor
+│   └── doctor.ts         lux doctor : vérification de l'installation
 └── client/             Code envoyé au navigateur
     ├── boot.ts           démarre les îlots au bon moment
     ├── dom.ts            JSX → vrai DOM, mises à jour fines
@@ -102,4 +103,13 @@ npm test               # tous les tests Node
 npm run test:unit      # seulement les briques
 npm run test:security  # seulement les attaques
 npm run test:browsers  # navigateurs (serveur de démo lancé)
+```
+
+## Autour du code source
+
+```
+packages/create-lux/   npm create @toufatech/lux : crée un projet (sans dépendance)
+templates/             modèles de projet : commun (Docker, .env…), vide, vitrine (+ boutique = examples/boutique)
+scripts/templates.mjs  prépare les modèles TS et JS (types effacés, commentaires gardés)
+install/               install.sh (macOS, Linux) et install.ps1 (Windows)
 ```

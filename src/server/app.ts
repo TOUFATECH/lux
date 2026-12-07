@@ -170,6 +170,10 @@ export function createApp({ getManifest, cfg, dev = false, load }: AppOptions) {
     if (method === "GET" && pathname === "/sitemap.xml") {
       return text(200, await sitemapXml(siteUrl(inc), manifest.routes, load), "application/xml; charset=utf-8");
     }
+    // Santé du serveur (Docker HEALTHCHECK, Kubernetes, sondes d'hébergeur) : aucune donnée exposée.
+    if (pathname === "/_lux/health" && (method === "GET" || method === "HEAD")) {
+      return text(200, "ok", TEXT, { "Cache-Control": "no-store" });
+    }
     if (pathname.startsWith("/_lux/")) return text(404, "Introuvable");
 
     const found = match(pathname);

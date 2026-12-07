@@ -15,10 +15,12 @@ Détails et méthode : [docs/performance.md](docs/performance.md)
 ## Démarrer
 
 ```bash
-npm install
-npm run dev        # lance la démo sur http://localhost:3000
-npm test           # 41 tests : unités, intégration, sécurité, boutique de bout en bout
+npm create @toufatech/lux@latest mon-site     # ou pnpm / yarn / bun create @toufatech/lux
+cd mon-site
+npm run dev                                   # http://localhost:3000
 ```
+
+Windows, macOS, Linux, Docker : [docs/installation.md](docs/installation.md). Il faut Node.js 22 ou plus (26 LTS conseillé).
 
 ## Un projet LUX
 
@@ -45,7 +47,8 @@ export default async function Page() {
 
 | Guide | Contenu |
 |---|---|
-| [Démarrer](docs/demarrage.md) | Installation, commandes, rangement d'un projet |
+| [Installer](docs/installation.md) | Windows, macOS, Linux, Docker, `create-lux`, `lux doctor` |
+| [Démarrer](docs/demarrage.md) | Commandes, rangement d'un projet |
 | [Où ranger ses fichiers](docs/ou-ranger.md) | Pages, onglets, cookies, exemple de boutique en ligne |
 | [Routage](docs/routage.md) | Pages, layouts, URL dynamiques, actions, routes API |
 | [Composants](docs/composants.md) | Îlots, signaux, `lux-load`, `<Image>`, JS ou TS |
@@ -64,16 +67,19 @@ lux/
 ├── bin/lux.js       la commande « lux »
 ├── examples/demo/       appli de démonstration
 ├── examples/boutique/   boutique en ligne complète (panier, commande, Stripe)
-├── test/            unit, integration, security, browsers
-├── bench/           comparatif avec Next.js
+├── packages/create-lux/ npm create @toufatech/lux (création de projet)
+├── templates/       modèles de projet (vide, vitrine, Docker, .env…)
+├── install/         install.sh (macOS, Linux), install.ps1 (Windows)
+├── test/            unit, integration, security, browsers, platforms
+├── bench/           comparatif avec Next.js, Nuxt, Vue
 ├── docs/            guides
-└── scripts/         outils de compilation de LUX
+└── scripts/         compilation de LUX, préparation des modèles
 ```
 
 ## Feuille de route
 
-1. `lux create mon-site` : nouveau projet en une commande
+1. Rechargement à chaud du CSS et des îlots, écran d'erreur clair en développement
 2. Cache et limites partagés (Redis, Cloudflare KV) pour plusieurs serveurs
-3. Rendu en streaming
+3. Rendu en streaming, traductions (i18n), kit de composants, API de plugins
 
 Licence MIT — TOUFATECH, Mayotte.

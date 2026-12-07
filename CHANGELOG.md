@@ -1,5 +1,22 @@
 # Journal des versions
 
+## 0.4.0 — installation et déploiement
+
+**Installer**
+- `npm create @toufatech/lux@latest` (et pnpm, yarn, bun) : 3 modèles (vide, vitrine, boutique), TypeScript ou JavaScript, dépendances installées, dépôt Git, `.env` avec un secret aléatoire.
+- Modèles JavaScript tirés des modèles TypeScript, commentaires gardés.
+- Chaque projet reçoit `Dockerfile` (3 étapes, Node 26 Alpine, sans droits administrateur, vérification de santé), `compose.yaml` et `.dockerignore`.
+- Scripts `install/install.sh` (macOS, Linux) et `install/install.ps1` (Windows) : vérifient Node.js et proposent de l'installer.
+- `lux doctor` : vérifie Node, dépendances, réglages, `LUX_SECRET`, port, `.gitignore`. `lux --version`.
+- `/_lux/health` pour Docker et les hébergeurs.
+- Node.js 22 minimum (20 n'est plus maintenu), 26 LTS conseillé ; message clair si trop ancien.
+- Windows : chemins du manifeste CSS et `lux audit` corrigés.
+
+**Déployer**
+- Cœur Web standard (`Request` → `Response`) commun à toutes les cibles, 20 % plus rapide.
+- `lux build --target cloudflare` (Workers, testé sur workerd), `--target vercel` (Build Output API v3), `--target static` (site statique).
+- Optimiseurs d'images Vercel et Cloudflare : `images.loader`.
+
 ## 0.3.2 — comparatif élargi
 
 - Comparatif mesuré LUX / Next.js 16.5 / Nuxt 4.7 (Vue) / Vue 3.5 seul : build, débit, poids, mobile, mémoire, dépendances (docs/performance.md).

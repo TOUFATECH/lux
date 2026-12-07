@@ -114,7 +114,8 @@ function copyCss(root: string, out: string, names: string[], meta: esbuild.Metaf
   const cssText: Record<string, string> = {};
   mkdirSync(join(out, "client", "css"), { recursive: true });
   for (const name of names) {
-    const output = meta.outputs[relative(root, join(out, "server", name + ".js"))];
+    // Clés du métafichier esbuild toujours avec « / », y compris sous Windows.
+    const output = meta.outputs[relative(root, join(out, "server", name + ".js")).split("\\").join("/")];
     if (!output?.cssBundle) continue;
     const src = join(root, output.cssBundle);
     const hash = createHash("sha256").update(readFileSync(src)).digest("hex").slice(0, 10);

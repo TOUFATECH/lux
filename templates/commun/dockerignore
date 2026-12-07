@@ -1,0 +1,13 @@
+node_modules
+.lux
+.lux-next
+.lux-old
+.lux-cache
+.vercel
+.wrangler
+.git
+.env
+.env.*
+!.env.example
+Dockerfile
+compose.yaml

@@ -1,11 +1,16 @@
 # Démarrer
 
-## Prérequis
+## Créer un projet
 
-- Node.js **20.12 ou plus récent** (`node -v`)
-- Un éditeur avec TypeScript (VS Code conseillé). JavaScript pur marche aussi.
+```bash
+npm create @toufatech/lux@latest mon-site
+cd mon-site
+npm run dev            # http://localhost:3000
+```
 
-## Lancer la démo
+Il faut Node.js **22 ou plus récent** (26 LTS conseillé). Détails par système et Docker : [installation.md](installation.md).
+
+## Lancer la démo de ce dépôt
 
 ```bash
 npm install
@@ -21,6 +26,8 @@ npm run dev            # compile LUX puis lance examples/demo sur http://localho
 | `lux start [dossier] [--port 3000]` | Sert la version compilée |
 | `lux check [dossier]` | Contrôle de sécurité du code |
 | `lux audit [dossier]` | Contrôle du code + failles connues des dépendances npm |
+| `lux doctor [dossier]` | Vérifie Node.js, dépendances, réglages, secrets, port |
+| `lux build --target cloudflare\|vercel\|static` | Compilation pour un hébergeur ([deploiement.md](deploiement.md)) |
 
 ## Organisation d'un projet LUX
 

@@ -5,3 +5,5 @@ dist/
 .lux-old/
 .next/
 .lux-cache/
+packages/create-lux/templates/
+*.tgz

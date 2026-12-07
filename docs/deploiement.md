@@ -18,7 +18,7 @@ LUX_SECRET=… lux start --port 3000
 ```
 
 Derrière Cloudflare ou Nginx : `server.trustProxy: true` dans `lux.config.ts`.
-Avec Docker : voir le `Dockerfile` créé par `lux create`.
+Avec Docker : `docker compose up --build` (le `Dockerfile` est créé avec le projet, voir [installation.md](installation.md#docker)).
 
 ## Cloudflare Workers
 
@@ -64,7 +64,7 @@ Sans serveur, pas de routes API ni d'actions de formulaire : LUX te prévient pe
 
 | Cible | Test |
 |---|---|
-| Node | 41 tests automatiques + Chrome et Safari (WebKit) |
+| Node | 49 tests automatiques + Chrome et Safari (WebKit) |
 | Cloudflare | Boutique complète sur `workerd` (moteur de Cloudflare) via `wrangler dev`, Chrome + Safari |
 | Vercel | Boutique complète via un simulateur des règles Vercel (`test/platforms/vercel-sim.mjs`), Chrome + Safari |
 | Statique | Export de la démo, îlots et liens vérifiés dans Chrome |

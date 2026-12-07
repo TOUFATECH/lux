@@ -1,0 +1,8 @@
+/* Styles globaux : importés une seule fois dans app/layout.tsx. */
+:root { color-scheme: light dark; --accent: #6d28d9; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; line-height: 1.6; }
+main { max-width: 760px; margin: 0 auto; padding: 2rem 1.25rem; }
+button { background: var(--accent); color: #fff; border: 0; border-radius: .5rem; padding: .6rem 1rem; font-size: 1rem; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+code { background: color-mix(in srgb, currentColor 10%, transparent); padding: .1rem .35rem; border-radius: .3rem; }

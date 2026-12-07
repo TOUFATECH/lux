@@ -1,0 +1,20 @@
+{
+  "name": "{{nom}}",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "lux dev",
+    "build": "lux build",
+    "start": "lux start",
+    "check": "lux check",
+    "doctor": "lux doctor"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@toufatech/lux": "{{lux_version}}"
+  },
+  "devDependencies": {{dev_deps}}
+}
