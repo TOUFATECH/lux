@@ -1,6 +1,6 @@
 {
   "name": "@toufatech/lux",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "LUX — framework web full-stack de TOUFATECH : routage par dossiers, rendu serveur, routes API, îlots à signaux, sécurité intégrée.",
   "type": "module",
   "license": "MIT",
@@ -50,15 +50,16 @@
   },
   "scripts": {
     "build": "node scripts/build-lib.mjs",
-    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p examples/demo",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p examples/demo && tsc --noEmit -p examples/boutique",
     "test": "npm run build && node --test \"test/**/*.test.mjs\"",
     "test:unit": "npm run build && node --test \"test/unit/*.test.mjs\"",
     "test:security": "npm run build && node --test \"test/security/*.test.mjs\"",
-    "test:browsers": "python3 test/browsers/navigateur.py",
+    "test:browsers": "python3 test/browsers/navigateur.py && python3 test/browsers/boutique.py",
     "dev": "npm run build && node bin/lux.js dev examples/demo",
     "check": "node bin/lux.js check examples/demo",
     "audit": "npm audit --omit=dev --audit-level=high",
-    "bench": "node bench/run.mjs"
+    "bench": "node bench/run.mjs",
+    "boutique": "npm run build && node bin/lux.js dev examples/boutique"
   },
   "dependencies": {
     "esbuild": "^0.28.2"
@@ -74,5 +75,8 @@
     "signals",
     "nextjs-alternative",
     "security"
-  ]
+  ],
+  "optionalDependencies": {
+    "sharp": "^0.35.6"
+  }
 }

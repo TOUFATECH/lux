@@ -44,11 +44,13 @@ Il affiche aussi des alertes, sans bloquer le build, pour :
 
 Au rendu, il prévient aussi quand une prop d'îlot s'appelle `password`, `token`, `secret`… : elle partirait dans le HTML public.
 
-**Cookies sécurisés par défaut** :
-```ts
-import { getCookies, setCookie } from "@toufatech/lux";
-headers.append("Set-Cookie", setCookie("session", id, { maxAge: 3600 }));  // HttpOnly; Secure; SameSite=Lax
-```
+**Cookies** : LUX n'en dépose **aucun** (l'anti-spam passe par des champs cachés). Le développeur gère ses propres cookies dans son code ; conseils : `HttpOnly; Secure; SameSite=Lax; Path=/`, et jamais de donnée sensible en clair dans un cookie.
+
+**Cache et données personnelles** : une page en cache qui lit la requête (cookies, en-têtes), ou dont le layout la lit, est signalée par LUX Check ; et si ça arrive quand même, LUX **n'enregistre pas** cette réponse en cache (en-tête `X-Lux-Cache: BYPASS`). Un client ne voit jamais la page d'un autre.
+
+**Images (`/_lux/image`)** : fichiers de `public/` uniquement (pas d'attaque SSRF), largeurs et formats de la liste uniquement (pas de saturation du serveur), 50 mégapixels maximum, 2 conversions simultanées.
+
+**Formulaires en un clic** : `lux-delay={0}` retire le délai minimal ; la valeur est signée dans le jeton (un robot ne peut pas la changer) et le champ piège reste actif.
 
 **Autres protections automatiques** :
 - Injection d'en-tête Host bloquée (400), et liste blanche avec `site.allowedHosts` (ou `LUX_ALLOWED_HOSTS`).
@@ -67,7 +69,6 @@ headers.append("Set-Cookie", setCookie("session", id, { maxAge: 3600 }));  // Ht
 - fuite de fichier par lien symbolique ;
 - fuites de clés au build : Stripe, Supabase `service_role`, `process.env`, fichiers `.server`, `.env` dans `public/` ;
 - détection d'injection SQL et de commande ;
-- cookies malveillants ;
 - bannissement automatique des robots.
 
 S'y ajoutent, en manuel : 11 variantes de traversée de dossiers, des corps de 11 Mo, un `Content-Length` menteur, 150 en-têtes, des requêtes HTTP malformées et la pollution de prototype. **Tout est bloqué.** `npm audit` : 0 faille.

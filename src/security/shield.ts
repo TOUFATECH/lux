@@ -107,11 +107,13 @@ export class Shield {
     return createHmac("sha256", this.cfg.security.secret).update(data).digest("base64url");
   }
 
-  /** Champs cachés injectés dans chaque <form method="post"> rendu par le serveur. */
-  formFields(pathname: string): string {
+  /** Champs cachés injectés dans chaque <form method="post"> rendu par le serveur.
+   *  Le délai minimal est signé dans le jeton : un robot ne peut pas le modifier. */
+  formFields(pathname: string, minDelay?: number): string {
     if (!this.on) return "";
     const ts = Date.now().toString(36);
-    const token = `${ts}.${this.sign(ts + "|" + pathname)}`;
+    const d = Number.isInteger(minDelay) && minDelay! >= 0 && minDelay! <= 60_000 ? minDelay! : this.cfg.security.formMinDelay;
+    const token = `${ts}.${d}.${this.sign(`${ts}|${d}|${pathname}`)}`;
     return (
       `<div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden">` +
       `<label>Ne pas remplir<input type="text" name="${HONEYPOT}" tabindex="-1" autocomplete="off"></label></div>` +
@@ -123,14 +125,14 @@ export class Shield {
   checkForm(form: FormData, pathname: string): FormVerdict {
     if (!this.on) return "ok";
     if (String(form.get(HONEYPOT) ?? "") !== "") return "bot";
-    const [ts, sig] = String(form.get(TOKEN) ?? "").split(".");
-    if (!ts || !sig) return "expired";
-    const expected = Buffer.from(this.sign(ts + "|" + pathname));
+    const [ts, d, sig] = String(form.get(TOKEN) ?? "").split(".");
+    if (!ts || !d || !sig || !/^\d+$/.test(d)) return "expired";
+    const expected = Buffer.from(this.sign(`${ts}|${d}|${pathname}`));
     const given = Buffer.from(sig);
     if (expected.length !== given.length || !timingSafeEqual(expected, given)) return "expired";
     const age = Date.now() - parseInt(ts, 36);
     if (!(age >= 0) || age > this.cfg.security.formMaxAge) return "expired";
-    if (age < this.cfg.security.formMinDelay) return "bot";
+    if (age < Number(d)) return "bot"; // envoyé plus vite qu'un humain ne le peut
     return "ok";
   }
 }

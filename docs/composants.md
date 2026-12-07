@@ -35,6 +35,21 @@ Pas de React ni de DOM virtuel : quand un signal change, seul le texte ou l'attr
 <Carte lux-load="none" />                        {/* HTML seul, zéro JS */}
 ```
 
+## Images : `<Image>`
+
+```tsx
+import { Image } from "@toufatech/lux";
+
+<Image src="/images/produit.jpg" alt="iPhone 16" width={600} height={450}
+  sizes="(max-width: 768px) 100vw, 600px" priority />
+```
+
+- Génère **AVIF + WebP + format d'origine** en plusieurs largeurs : chaque écran télécharge la plus petite image suffisante (240 px sur mobile au lieu de 1 200).
+- `alt` obligatoire ; `width`/`height` évitent que la page saute au chargement.
+- `priority` pour l'image principale en haut de page (chargée tout de suite) ; les autres se chargent quand elles arrivent à l'écran.
+- Images de `public/` uniquement ; une URL externe est affichée telle quelle.
+- Nécessite `sharp` (installé avec LUX). Réglages : `images` dans `lux.config.ts`.
+
 ## JavaScript ou TypeScript
 
 `.js`, `.jsx`, `.ts`, `.tsx` sont acceptés, même mélangés. Le JSX marche aussi dans les `.js`.

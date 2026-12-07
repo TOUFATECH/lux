@@ -34,11 +34,17 @@ export default defineConfig({
     banDuration: 3600,                         // durée du bannissement (s)
     csp: { "img-src": "'self' data: https://images.unsplash.com" },
     hsts: true,
+    formMinDelay: 1500,                        // ms avant l'envoi d'un formulaire (plus vite = robot)
   },
   performance: {
     prefetch: "prerender",     // "prerender" | "prefetch" | "off"
     inlineCss: 10_240,         // CSS inclus dans la page sous cette taille (0 = jamais)
     pageCacheSize: 500,        // pages max en cache mémoire
+  },
+  images: {
+    widths: [320, 480, 640, 768, 1024, 1280, 1600, 1920],  // seules largeurs autorisées
+    formats: ["avif", "webp"],
+    quality: 75,
   },
   build: {
     browsers: ["es2020", "safari15", "firefox78", "chrome88", "edge88"],

@@ -1,0 +1,45 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "jsxImportSource": "@toufatech/lux",
+    "paths": {
+      "@toufatech/lux": [
+        "../../src/index.ts"
+      ],
+      "@toufatech/lux/jsx-runtime": [
+        "../../src/core/jsx-runtime.ts"
+      ],
+      "@toufatech/lux/jsx-dev-runtime": [
+        "../../src/core/jsx-runtime.ts"
+      ]
+    },
+    "types": [
+      "node"
+    ],
+    "typeRoots": [
+      "../../node_modules/@types"
+    ]
+  },
+  "include": [
+    "app",
+    "components",
+    "lib",
+    "lux.config.ts",
+    "lux-env.d.ts"
+  ],
+  "exclude": [
+    "**/*.js",
+    "**/*.jsx"
+  ]
+}

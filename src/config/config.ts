@@ -29,6 +29,7 @@ const DEFAULTS: Omit<ResolvedConfig, "security"> & { security: Omit<ResolvedConf
     formMaxAge: 2 * 60 * 60_000, // jeton de formulaire valable 2 h
   },
   performance: { prefetch: "prerender", inlineCss: 10_240, pageCacheSize: 500 },
+  images: { widths: [320, 480, 640, 768, 1024, 1280, 1600, 1920], formats: ["avif", "webp"], quality: 75 },
   // Safari 15+ (iPhone iOS 15, 2021), Firefox 78+, Chrome/Edge 88+
   build: { browsers: ["es2020", "safari15", "firefox78", "chrome88", "edge88"], sourcemap: false },
 };
@@ -71,11 +72,17 @@ export function resolveConfig(user: LuxConfig = {}): ResolvedConfig {
       banDuration: u.security?.banDuration ?? d.security.banDuration,
       csp: off("LUX_CSP") ? false : (u.security?.csp ?? d.security.csp),
       hsts: u.security?.hsts ?? d.security.hsts,
+      formMinDelay: u.security?.formMinDelay ?? d.security.formMinDelay,
     },
     performance: {
       prefetch,
       inlineCss: off("LUX_INLINE_CSS") ? 0 : (u.performance?.inlineCss ?? d.performance.inlineCss),
       pageCacheSize: u.performance?.pageCacheSize ?? d.performance.pageCacheSize,
+    },
+    images: {
+      widths: [...new Set(u.images?.widths ?? d.images.widths)].sort((a, b) => a - b),
+      formats: u.images?.formats ?? d.images.formats,
+      quality: u.images?.quality ?? d.images.quality,
     },
     build: {
       browsers: u.build?.browsers ?? d.build.browsers,
@@ -98,5 +105,10 @@ function validate(c: ResolvedConfig) {
   for (const [name, l] of [["rateLimit", c.security.rateLimit], ["writeRateLimit", c.security.writeRateLimit]] as const) {
     if (!(l.max > 0 && l.window > 0)) fail(`security.${name} doit avoir max > 0 et window > 0`);
   }
+  if (!(Number.isInteger(c.security.formMinDelay) && c.security.formMinDelay >= 0 && c.security.formMinDelay <= 60_000)) fail("security.formMinDelay : entre 0 et 60000 ms");
+  const w = c.images.widths;
+  if (!w.length || w.length > 20 || w.some((x) => !Number.isInteger(x) || x < 16 || x > 4096)) fail("images.widths : 1 à 20 largeurs entières entre 16 et 4096");
+  if (!(c.images.quality >= 30 && c.images.quality <= 95)) fail("images.quality doit être entre 30 et 95");
+  if (c.images.formats.some((f) => f !== "avif" && f !== "webp")) fail('images.formats : "avif" et/ou "webp"');
   if (c.security.secretFromEnv && c.security.secret.length < 32) fail("LUX_SECRET doit faire au moins 32 caractères");
 }

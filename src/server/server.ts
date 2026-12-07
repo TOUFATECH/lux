@@ -23,7 +23,8 @@ import { clientIp, isCrossSite, isHttps, sameOrigin } from "../security/origin.j
 import { isLimit, RateLimiter } from "../security/rate-limit.js";
 import { cleanForm, Shield } from "../security/shield.js";
 import { DocumentBuilder } from "./document.js";
-import { isWrite, METHODS, send, sendBody, sendJson, sendWebResponse, toWebRequest } from "./http.js";
+import { ImageService } from "./images.js";
+import { buildRequest, isWrite, METHODS, send, sendBody, sendJson, sendWebResponse, toWebRequest } from "./http.js";
 import { newNonce, PageCache } from "./page-cache.js";
 import { robotsTxt, sitemapXml } from "./seo.js";
 import { StaticDir } from "./static.js";
@@ -49,6 +50,25 @@ type Module = Record<string, any>;
 
 const HTML = "text/html; charset=utf-8";
 
+const warned = new Set<string>();
+const warnOnce = (key: string, message: string) => {
+  if (!warned.has(key)) {
+    warned.add(key);
+    console.warn(message);
+  }
+};
+
+/** Enveloppe la requête pour savoir si le code a lu ses en-têtes (cookies compris). */
+function trackHeaders(request: Request, access: { headers: boolean }): Request {
+  return new Proxy(request, {
+    get(target, prop) {
+      if (prop === "headers") access.headers = true;
+      const v = Reflect.get(target, prop, target);
+      return typeof v === "function" ? v.bind(target) : v;
+    },
+  });
+}
+
 export function createLuxServer({ root, dev = false, config }: LuxServerOptions): LuxServer {
   root = resolve(root);
   const cfg = config ?? resolveConfig();
@@ -68,6 +88,7 @@ export function createLuxServer({ root, dev = false, config }: LuxServerOptions)
   // Fichiers compilés : empreinte dans le nom → cache d'un an. public/ : 1 heure.
   const compiled = new StaticDir(join(outDir, "client"), dev ? "no-cache" : "public, max-age=31536000, immutable");
   const publicFiles = new StaticDir(join(root, "public"), dev ? "no-cache" : "public, max-age=3600");
+  const images = new ImageService(cfg, publicFiles, root);
   const reloadClients = new Set<ServerResponse>();
 
   if (!dev) for (const w of productionWarnings(cfg)) console.warn(`  ⚠️  ${w}`);
@@ -103,7 +124,8 @@ export function createLuxServer({ root, dev = false, config }: LuxServerOptions)
     try {
       if (dev && pathname === "/_lux/reload") return liveReload(req, res);
 
-      // 2. Fichiers compilés
+      // 2. Images optimisées, puis fichiers compilés
+      if (pathname === "/_lux/image" && (method === "GET" || method === "HEAD")) return await images.handle(req, res, url);
       if (pathname.startsWith("/_lux/")) {
         if (compiled.serve(req, res, pathname.slice("/_lux/".length))) return;
         return send(res, 404, "Introuvable");
@@ -194,7 +216,7 @@ export function createLuxServer({ root, dev = false, config }: LuxServerOptions)
       return sendJson(res, 403, { erreur: "Appel refusé : origine différente." });
     }
     if (limited(req, res, route, mod, true)) return;
-    const request = await toWebRequest(req, url, cfg.server.maxBodySize);
+    const request = await toWebRequest(req, url, cfg.server.maxBodySize, isHttps(req, cfg.server.trustProxy));
     if (!request) return sendJson(res, 413, { erreur: "Requête trop volumineuse." });
 
     const response: unknown = await handler(request, { params });
@@ -212,7 +234,7 @@ export function createLuxServer({ root, dev = false, config }: LuxServerOptions)
     }
     if (!sameOrigin(req, cfg.server.trustProxy)) return send(res, 403, "Formulaire refusé : origine inconnue (protection CSRF).");
     if (limited(req, res, route, mod)) return;
-    const request = await toWebRequest(req, url, cfg.server.maxBodySize);
+    const request = await toWebRequest(req, url, cfg.server.maxBodySize, isHttps(req, cfg.server.trustProxy));
     if (!request) return send(res, 413, "Requête trop volumineuse");
     const formData = await request.clone().formData().catch(() => new FormData());
 
@@ -222,17 +244,38 @@ export function createLuxServer({ root, dev = false, config }: LuxServerOptions)
       // On fait comme si tout allait bien : le robot ne sait pas qu'il a été repéré.
       console.warn(`[LUX Shield] Robot bloqué sur ${url.pathname} (${clientIp(req, cfg.server.trustProxy)})`);
       shield.reportBot(req);
-      return renderPage(req, res, url, route, params, 200);
+      return renderPage(req, res, url, route, params, 200, undefined, request);
     }
 
     const result = await mod.action({ request, formData: cleanForm(formData), params });
     if (result instanceof Response) return sendWebResponse(res, result);
-    return renderPage(req, res, url, route, params, 200, result);
+    return renderPage(req, res, url, route, params, 200, result, request);
   }
 
   /** Rendu d'une page : la page dans ses layouts, puis le document HTML complet. */
-  async function renderPage(req: IncomingMessage, res: ServerResponse, url: URL, route: RouteEntry, params: Params, status: number, actionData?: unknown) {
+  async function renderPage(
+    req: IncomingMessage,
+    res: ServerResponse,
+    url: URL,
+    route: RouteEntry,
+    params: Params,
+    status: number,
+    actionData?: unknown,
+    request?: Request,
+  ) {
     const searchParams = Object.fromEntries(url.searchParams);
+    const pathname = url.pathname;
+    // La requête standard est donnée aux pages et layouts : le développeur y lit
+    // ses en-têtes et ses cookies (LUX n'en gère aucun lui-même).
+    // Filet de sécurité du cache : on note si la page ou un layout lit les en-têtes
+    // (cookies…). Si oui, la réponse dépend du visiteur : elle n'est pas mise en cache.
+    // Vitesse : la requête n'est construite que si le code la lit vraiment.
+    const access = { headers: false };
+    let tracked: Request | undefined;
+    const getRequest = () =>
+      (tracked ??= trackHeaders(request ?? buildRequest(req, url, isHttps(req, cfg.server.trustProxy)), access));
+    const withRequest = <T extends object>(o: T): T & { request: Request } =>
+      Object.defineProperty(o, "request", { get: getRequest, enumerable: true }) as T & { request: Request };
     const pageMod = await load(route.page!);
 
     // `export const cache = 60` → HTML gardé 60 s en mémoire (production).
@@ -256,19 +299,19 @@ export function createLuxServer({ root, dev = false, config }: LuxServerOptions)
     const mods = [...layoutMods, pageMod];
     const metas: Metadata[] = [];
     for (const mod of mods) {
-      if (typeof mod.generateMetadata === "function") metas.push(await mod.generateMetadata({ params, searchParams }));
+      if (typeof mod.generateMetadata === "function") metas.push(await mod.generateMetadata(withRequest({ params, searchParams, pathname })));
       else if (mod.metadata) metas.push(mod.metadata);
     }
 
-    let tree: unknown = createVNode(pageMod.default as Component, { params, searchParams, actionData });
+    let tree: unknown = createVNode(pageMod.default as Component, withRequest({ params, searchParams, actionData, pathname }));
     for (let i = layoutMods.length - 1; i >= 0; i--) {
-      tree = createVNode(layoutMods[i].default as Component, { params, children: tree });
+      tree = createVNode(layoutMods[i].default as Component, withRequest({ params, children: tree, pathname }));
     }
 
     const nonce = newNonce();
     const ctx: RenderContext = {
       islands: new Set(),
-      formFields: () => shield.formFields(url.pathname),
+      formFields: (delay) => shield.formFields(url.pathname, delay),
       islandSrc: (id) => manifest.islands[id] ?? "",
       nonce,
     };
@@ -277,7 +320,10 @@ export function createLuxServer({ root, dev = false, config }: LuxServerOptions)
     const csp = buildCsp(cfg, mods, nonce);
     if (csp) res.setHeader("Content-Security-Policy", csp);
 
-    if (cacheable) {
+    if (cacheable && access.headers) {
+      warnOnce(route.page!, `[LUX] ${route.path || route.page} : page en cache qui lit la requête (cookies, en-têtes) → mise en cache annulée pour éviter de montrer la page d'un visiteur à un autre.`);
+      res.setHeader("X-Lux-Cache", "BYPASS");
+    } else if (cacheable) {
       pageCache.set(cacheKey, html, nonce, csp, ttl);
       res.setHeader("X-Lux-Cache", "MISS");
     }

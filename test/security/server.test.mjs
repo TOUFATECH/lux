@@ -60,3 +60,31 @@ test("Robots démasqués par formulaire → IP bannie automatiquement", async (t
   await fetch(base + "/wp-login.php");
   assert.equal((await fetch(base + "/")).status, 403, "IP bannie après 5 comportements de robot");
 });
+
+test("Formulaires : délai minimal signé dans le jeton, impossible à modifier", async (t) => {
+  const { base } = await serve(t, project(t, {
+    "app/clic/page.tsx": `
+      export async function action() { return { ok: true }; }
+      export default ({ actionData }) => (<>
+        <form method="post" lux-delay={0}><button>Un clic</button></form>
+        {actionData?.ok && <p id="ok">fait</p>}
+      </>);`,
+  }));
+  const html = await (await fetch(base + "/a-propos")).text(); // formulaire normal : 1500 ms
+  const token = html.match(/name="lux_t" value="([^"]+)"/)[1];
+  assert.match(token, /^[a-z0-9]+\.1500\./);
+  const [ts, , sig] = token.split(".");
+  const forged = `${ts}.0.${sig}`; // le robot tente de supprimer le délai
+  const r = await fetch(base + "/a-propos", { method: "POST", headers: { origin: base }, body: new URLSearchParams({ email: "a@b.fr", lux_t: forged }) });
+  assert.equal(r.status, 403, "jeton modifié → refusé");
+  // Formulaire en un clic (lux-delay={0}) : accepté immédiatement
+  const clic = await (await fetch(base + "/clic")).text();
+  assert.doesNotMatch(clic, /lux-delay/, "l'attribut n'apparaît pas dans le HTML");
+  const t0 = clic.match(/name="lux_t" value="([^"]+)"/)[1];
+  assert.match(t0, /^[a-z0-9]+\.0\./);
+  const ok = await (await fetch(base + "/clic", { method: "POST", headers: { origin: base }, body: new URLSearchParams({ lux_t: t0 }) })).text();
+  assert.match(ok, /<p id="ok">fait<\/p>/);
+  // …mais le piège invisible reste actif
+  const bot = await (await fetch(base + "/clic", { method: "POST", headers: { origin: base }, body: new URLSearchParams({ lux_t: t0, lux_website: "spam" }) })).text();
+  assert.doesNotMatch(bot, /id="ok"/);
+});

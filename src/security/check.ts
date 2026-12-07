@@ -68,7 +68,7 @@ const RULES: { re: RegExp; message: string }[] = [
 
 const SOURCE = /\.(tsx|ts|jsx|js|mjs|cjs)$/;
 const USE_CLIENT = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use client["']/;
-const SKIP = new Set(["node_modules", ".lux", ".lux-next", ".lux-old", ".git", "dist"]);
+const SKIP = new Set(["node_modules", ".lux", ".lux-next", ".lux-old", ".lux-cache", ".git", "dist"]);
 
 const lineOf = (text: string, index: number) => text.slice(0, index).split("\n").length;
 
@@ -112,6 +112,7 @@ export function checkProject(root: string): Finding[] {
     }
   };
   walk(root);
+  findings.push(...checkCachedPages(root));
 
   // .env versionné par erreur ?
   if (existsSync(join(root, ".env"))) {
@@ -133,4 +134,62 @@ export function printFindings(findings: Finding[]): number {
   }
   console.log(`  🔒 LUX Check : ${errors.length} erreur(s), ${findings.length - errors.length} alerte(s)`);
   return errors.length;
+}
+
+// Page en cache qui lit la requête (cookies, en-têtes), elle ou un de ses layouts :
+// le premier visiteur fixe la page pour tous les autres (fuite de données entre clients).
+const READS_REQUEST = /\brequest\b/;
+const CACHED = /export\s+const\s+cache\s*=/;
+
+/** Retire les commentaires et la fonction `action` (jamais mise en cache) avant d'analyser. */
+function renderCode(text: string): string {
+  let code = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");
+  const start = code.search(/export\s+(async\s+)?function\s+action\s*\(/);
+  if (start >= 0) {
+    // Fin de la fonction : accolade fermante correspondante.
+    let i = code.indexOf("{", code.indexOf(")", start));
+    let depth = 0;
+    for (; i < code.length; i++) {
+      if (code[i] === "{") depth++;
+      else if (code[i] === "}" && --depth === 0) break;
+    }
+    code = code.slice(0, start) + code.slice(i + 1);
+  }
+  return code;
+}
+
+function checkCachedPages(root: string): Finding[] {
+  const app = join(root, "app");
+  if (!existsSync(app)) return [];
+  const out: Finding[] = [];
+  const layoutReads = new Map<string, string>(); // dossier → fichier layout qui lit la requête
+  const pages: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (/^layout\.(tsx|ts|jsx|js)$/.test(name) && READS_REQUEST.test(renderCode(readFileSync(full, "utf8")))) layoutReads.set(dir, full);
+      else if (/^page\.(tsx|ts|jsx|js)$/.test(name)) pages.push(full);
+    }
+  };
+  walk(app);
+  for (const page of pages) {
+    const text = readFileSync(page, "utf8");
+    if (!CACHED.test(text)) continue;
+    const line = lineOf(text, text.search(CACHED));
+    if (READS_REQUEST.test(renderCode(text))) {
+      out.push({ level: "alerte", file: relative(root, page), line, message: "Page en cache qui lit la requête (cookies, en-têtes) : un visiteur pourrait voir la page d'un autre. Retire `cache` ou ne lis pas `request`." });
+      continue;
+    }
+    // Un layout parent qui lit la requête contamine aussi la page en cache.
+    for (let dir = join(page, ".."); dir.startsWith(app); dir = join(dir, "..")) {
+      const layout = layoutReads.get(dir);
+      if (layout) {
+        out.push({ level: "alerte", file: relative(root, page), line, message: `Page en cache sous un layout qui lit la requête (${relative(root, layout)}) : le contenu du layout (panier, compte…) serait le même pour tous. Retire \`cache\` ou lis ces données dans un îlot.` });
+        break;
+      }
+      if (dir === app) break;
+    }
+  }
+  return out;
 }

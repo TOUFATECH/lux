@@ -4,3 +4,4 @@ dist/
 .lux-next/
 .lux-old/
 .next/
+.lux-cache/

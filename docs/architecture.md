@@ -19,6 +19,7 @@ src/
 │   └── navigation.ts     notFound(), redirect()
 ├── render/             Rendu HTML
 │   ├── render.ts         JSX → HTML, îlots, rendu parallèle
+│   ├── image.ts          composant <Image>
 │   └── metadata.ts       balises SEO du <head>
 ├── server/             Serveur HTTP
 │   ├── server.ts         chef d'orchestre (ordre de traitement d'une requête)
@@ -26,8 +27,8 @@ src/
 │   ├── static.ts         fichiers statiques (public/, /_lux/)
 │   ├── document.ts       document HTML complet (CSS, préchargements, navigation instantanée)
 │   ├── page-cache.ts     cache des pages
-│   ├── seo.ts            sitemap.xml, robots.txt
-│   └── cookies.ts        cookies sécurisés
+│   ├── images.ts         optimisation des images (/_lux/image)
+│   └── seo.ts            sitemap.xml, robots.txt
 ├── security/           Sécurité
 │   ├── headers.ts        en-têtes HTTP, CSP, contrôle du Host
 │   ├── shield.ts         anti-bot, honeypot, jeton de formulaire, bannissement
@@ -64,7 +65,7 @@ core → (rien)
 ## Trajet d'une requête
 
 1. **Contrôles** (`server.ts` + `security/`) : en-têtes de sécurité, longueur d'URL, méthode, Host, bouclier anti-bot
-2. **`/_lux/…`** : fichiers compilés, cache d'un an (`static.ts`)
+2. **`/_lux/image`** : images optimisées (`images.ts`) ; **`/_lux/…`** : fichiers compilés, cache d'un an (`static.ts`)
 3. **`public/…`** : fichiers statiques (`static.ts`)
 4. **`robots.txt`, `sitemap.xml`** : générés (`seo.ts`)
 5. **Route API** : `Request` → `Response` (anti-CSRF, limite de débit)
@@ -87,9 +88,9 @@ Tout est produit dans `.lux-next/`, puis remplace `.lux/` d'un coup : une erreur
 test/
 ├── helpers.mjs        outils partagés (copie de la démo, serveur de test)
 ├── unit/              une brique isolée (signaux, rendu, routeur, réglages)
-├── integration/       serveur et build complets
+├── integration/       serveur, build, images, requête, boutique de bout en bout
 ├── security/          attaques réelles (XSS, Host, secrets, bannissement…)
-└── browsers/          vrais navigateurs (Chrome, Firefox, Safari/WebKit)
+└── browsers/          vrais navigateurs (Chrome, Firefox, Safari/WebKit) : démo et boutique
 ```
 
 ```bash

@@ -17,7 +17,7 @@ Détails et méthode : [docs/performance.md](docs/performance.md)
 ```bash
 npm install
 npm run dev        # lance la démo sur http://localhost:3000
-npm test           # 27 tests, dont 15 de sécurité
+npm test           # 37 tests : unités, intégration, sécurité, boutique de bout en bout
 ```
 
 ## Un projet LUX
@@ -46,8 +46,9 @@ export default async function Page() {
 | Guide | Contenu |
 |---|---|
 | [Démarrer](docs/demarrage.md) | Installation, commandes, rangement d'un projet |
+| [Où ranger ses fichiers](docs/ou-ranger.md) | Pages, onglets, cookies, exemple de boutique en ligne |
 | [Routage](docs/routage.md) | Pages, layouts, URL dynamiques, actions, routes API |
-| [Composants](docs/composants.md) | Îlots, signaux, `lux-load`, JS ou TS |
+| [Composants](docs/composants.md) | Îlots, signaux, `lux-load`, `<Image>`, JS ou TS |
 | [Réglages](docs/reglages.md) | `lux.config.ts`, `.env`, variables d'environnement |
 | [Sécurité](docs/securite.md) | LUX Shield, LUX Check, failles bloquées, tests |
 | [Performance](docs/performance.md) | Mesures contre Next.js, accélérations |
@@ -60,7 +61,8 @@ export default async function Page() {
 lux/
 ├── src/             le framework (core, config, router, render, server, security, build, cli, client)
 ├── bin/lux.js       la commande « lux »
-├── examples/demo/   appli de démonstration
+├── examples/demo/       appli de démonstration
+├── examples/boutique/   boutique en ligne complète (panier, commande, Stripe)
 ├── test/            unit, integration, security, browsers
 ├── bench/           comparatif avec Next.js
 ├── docs/            guides
@@ -71,9 +73,8 @@ lux/
 
 1. `lux create mon-site` : nouveau projet en une commande
 2. `lux export` : site statique (Cloudflare Pages, hébergement simple)
-3. Composant `<Image>` : WebP/AVIF et tailles adaptées automatiquement
-4. Adaptateurs Vercel, Cloudflare Workers, Docker
-5. Cache et limites partagés via Redis (plusieurs serveurs)
-6. Rendu en streaming
+3. Adaptateurs Vercel, Cloudflare Workers, Docker
+4. Cache et limites partagés via Redis (plusieurs serveurs)
+5. Rendu en streaming
 
 Licence MIT — TOUFATECH, Mayotte.

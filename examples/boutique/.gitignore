@@ -1,0 +1,8 @@
+node_modules/
+.lux/
+.lux-next/
+.lux-old/
+.lux-cache/
+.env
+.env.*
+!.env.example

@@ -9,15 +9,16 @@ import { createLuxServer } from "../dist/server/server.js";
 
 /** Appli de démonstration utilisée comme base de test. */
 export const DEMO = join(import.meta.dirname, "../examples/demo");
+export const BOUTIQUE = join(import.meta.dirname, "../examples/boutique");
 export const CLI = join(import.meta.dirname, "../bin/lux.js");
 
 /** Contexte de rendu minimal. */
 export const ctx = (nonce) => ({ islands: new Set(), nonce });
 
 /** Copie la démo dans un dossier temporaire (supprimé à la fin) et applique des fichiers. */
-export function project(t, files = {}) {
+export function project(t, files = {}, from = DEMO) {
   const dir = mkdtempSync(join(tmpdir(), "lux-test-"));
-  cpSync(DEMO, dir, { recursive: true, filter: (p) => !/[\\/]\.lux/.test(p) });
+  cpSync(from, dir, { recursive: true, filter: (p) => !/[\\/]\.lux/.test(p) });
   for (const [f, content] of Object.entries(files)) {
     mkdirSync(join(dir, f, ".."), { recursive: true });
     writeFileSync(join(dir, f), content);

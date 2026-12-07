@@ -37,7 +37,7 @@ export function toDom(node: unknown, svg = false): Node {
   const isSvg = svg || tag === "svg";
   const el = isSvg ? document.createElementNS(SVG_NS, tag) : document.createElement(tag);
   for (const [name, value] of Object.entries(props)) {
-    if (name === "children" || name === "key" || name.toLowerCase() === "srcdoc") continue; // srcdoc : risque XSS
+    if (name === "children" || name === "key" || name === "lux-delay" || name.toLowerCase() === "srcdoc") continue; // srcdoc : risque XSS
     setProp(el, name, value);
   }
   // Anti « tabnabbing » pour les liens qui ouvrent un nouvel onglet.

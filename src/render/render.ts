@@ -9,7 +9,7 @@ import { safeUrl } from "../security/url.js";
 export interface RenderContext {
   islands: Set<string>;
   /** Champs cachés anti-bot à injecter dans chaque <form method="post"> (fournis par le serveur). */
-  formFields?: () => string;
+  formFields?: (minDelay?: number) => string;
   /** Adresse du fichier JS (avec empreinte) d'un îlot. */
   islandSrc?: (id: string) => string;
   /** Nonce CSP de la requête : ajouté tout seul aux <script> et <style> écrits dans le JSX. */
@@ -70,7 +70,7 @@ function renderAttrs(props: Record<string, any>, type: string): string {
     props = { ...props, rel: "noopener noreferrer" };
   }
   for (const [rawName, rawValue] of Object.entries(props)) {
-    if (rawName === "children" || rawName === "key" || rawName === "ref") continue;
+    if (rawName === "children" || rawName === "key" || rawName === "ref" || rawName === "lux-delay") continue;
     if (rawName.startsWith("on")) continue; // événements : seulement côté client
     if (rawName === "dangerouslySetInnerHTML") continue;
     // srcdoc = du HTML exécuté dans une iframe : interdit (risque XSS).
@@ -158,7 +158,9 @@ function render(node: unknown, ctx: RenderContext): Out {
       : render(props.children, ctx);
   // LUX Shield : honeypot + jeton signé ajoutés tout seuls aux formulaires POST.
   const isPostForm = type === "form" && String(unwrap(props.method) ?? "").toLowerCase() === "post" && ctx.formFields;
-  const extra = isPostForm ? ctx.formFields!() : "";
+  // lux-delay={0} : formulaire en un clic (bouton « Retirer »…), sans délai minimal.
+  const delay = props["lux-delay"] == null ? undefined : Number(unwrap(props["lux-delay"]));
+  const extra = isPostForm ? ctx.formFields!(delay) : "";
   return then(inner, (html) => `<${type}${attrs}>${extra}${html}</${type}>`);
 }
 

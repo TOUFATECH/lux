@@ -36,6 +36,9 @@ export interface LuxConfig {
     csp?: Record<string, string> | false;
     /** HSTS (forcer HTTPS) quand le site est servi en HTTPS. Défaut : true */
     hsts?: boolean;
+    /** Délai minimal (ms) avant l'envoi d'un formulaire : plus rapide = robot. Défaut 1500.
+     *  Pour un formulaire en un clic : <form method="post" lux-delay={0}>. */
+    formMinDelay?: number;
   };
   performance?: {
     /** Navigation instantanée : "prerender" (défaut), "prefetch" ou "off" */
@@ -44,6 +47,14 @@ export interface LuxConfig {
     inlineCss?: number;
     /** Nombre maximum de pages gardées en cache mémoire. Défaut 500 */
     pageCacheSize?: number;
+  };
+  images?: {
+    /** Largeurs générées par <Image> (les seules autorisées). */
+    widths?: number[];
+    /** Formats modernes proposés en plus du format d'origine. Défaut : ["avif", "webp"] */
+    formats?: ("avif" | "webp")[];
+    /** Qualité 30–95. Défaut : 75 */
+    quality?: number;
   };
   build?: {
     /** Navigateurs visés par le JS des îlots */
@@ -71,6 +82,7 @@ export interface ResolvedConfig {
     formMaxAge: number;
   };
   performance: { prefetch: "prerender" | "prefetch" | "off"; inlineCss: number; pageCacheSize: number };
+  images: { widths: number[]; formats: ("avif" | "webp")[]; quality: number };
   build: { browsers: string[]; sourcemap: boolean };
 }
 
