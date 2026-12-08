@@ -42,6 +42,9 @@
     "bin",
     "dist",
     "src",
+    "packages/create-lux/index.js",
+    "packages/create-lux/package.json",
+    "packages/create-lux/templates",
     "README.md",
     "LICENSE"
   ],
@@ -50,7 +53,7 @@
   },
   "scripts": {
     "build": "node scripts/build-lib.mjs",
-    "prepack": "npm run build",
+    "prepack": "npm run build && node scripts/templates.mjs",
     "templates": "node scripts/templates.mjs",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p test/fixtures/demo && tsc --noEmit -p test/fixtures/boutique",
     "test": "npm run build && node --test \"test/**/*.test.mjs\"",
@@ -61,7 +64,8 @@
     "check": "node bin/lux.js check test/fixtures/demo",
     "audit": "npm audit --omit=dev --audit-level=high",
     "bench": "node bench/run.mjs",
-    "boutique": "npm run build && node bin/lux.js dev test/fixtures/boutique"
+    "boutique": "npm run build && node bin/lux.js dev test/fixtures/boutique",
+    "prepare": "npm run build && node scripts/templates.mjs"
   },
   "dependencies": {
     "esbuild": "^0.28.2"

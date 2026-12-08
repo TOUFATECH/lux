@@ -6,6 +6,8 @@ ARG NODE_VERSION=26
 # 1. Dépendances (mises en cache tant que le fichier de verrouillage ne change pas)
 FROM node:${NODE_VERSION}-alpine AS deps
 WORKDIR /app
+# git : nécessaire si LUX est installé depuis GitHub (avant sa publication sur npm)
+RUN apk add --no-cache git
 {{docker_deps}}
 
 # 2. Compilation

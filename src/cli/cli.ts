@@ -31,6 +31,21 @@ if (Number(process.versions.node.split(".")[0]) < NODE_MIN) {
 process.setSourceMapsEnabled(true);
 
 const args = process.argv.slice(2);
+
+// lux create mon-site : crée un projet (même outil que « npm create @toufatech/lux »).
+// Marche aussi sans npm : npx github:TOUFATECH/lux create mon-site
+if (args[0] === "create") {
+  const { spawnSync } = await import("node:child_process");
+  const { fileURLToPath } = await import("node:url");
+  const createur = fileURLToPath(new URL("../../packages/create-lux/index.js", import.meta.url));
+  if (!existsSync(createur)) {
+    console.error("\n  ✗ Outil de création introuvable dans cette installation de LUX.\n    → npm create @toufatech/lux@latest mon-site\n");
+    process.exit(1);
+  }
+  const r = spawnSync(process.execPath, [createur, ...args.slice(1)], { stdio: "inherit" });
+  process.exit(r.status ?? 1);
+}
+
 const command = args[0];
 const flag = (name: string) => {
   const i = args.indexOf(name);
@@ -43,6 +58,7 @@ const root = existsSync(resolve(dirArg ?? ".")) ? realpathSync(resolve(dirArg ??
 const HELP = `
   LUX ${VERSION} — framework web de TOUFATECH
 
+  lux create [nom] [--js]             crée un nouveau projet
   lux dev   [dossier] [--port 3000]   développement (recompile et recharge)
   lux build [dossier] [--target node|cloudflare|vercel|static]
                                       compilation de production (+ fichiers de déploiement)

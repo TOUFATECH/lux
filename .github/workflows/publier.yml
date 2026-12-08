@@ -31,6 +31,8 @@ jobs:
         run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Les projets créés utiliseront la version npm (et non plus GitHub)
+        run: node -e 'const f="packages/create-lux/package.json",p=require("./"+f);p.luxSource="^"+process.env.GITHUB_REF_NAME.slice(1);require("fs").writeFileSync(f,JSON.stringify(p,null,2)+"\n")'
       - name: Publier @toufatech/create-lux
         working-directory: packages/create-lux
         run: npm publish --provenance --access public

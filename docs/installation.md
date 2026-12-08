@@ -26,6 +26,15 @@ Rien d'autre : pas de React, pas de Vue, pas de Webpack.
 
 ## Créer un projet
 
+**Dès maintenant, depuis GitHub** (npm télécharge LUX directement sur GitHub) :
+
+```bash
+npx github:TOUFATECH/lux create mon-site
+npm install github:TOUFATECH/lux        # ajouter LUX à un projet existant
+```
+
+**Après la publication sur npm** (mêmes commandes que Next.js) :
+
 ```bash
 npm create @toufatech/lux@latest mon-site
 pnpm create @toufatech/lux mon-site

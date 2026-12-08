@@ -37,5 +37,6 @@
   "homepage": "https://github.com/TOUFATECH/lux#readme",
   "bugs": {
     "url": "https://github.com/TOUFATECH/lux/issues"
-  }
+  },
+  "luxSource": "github:TOUFATECH/lux"
 }

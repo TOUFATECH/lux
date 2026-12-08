@@ -139,7 +139,8 @@ const DOCKER = {
 
 // Version de LUX : celle publiée avec ce create-lux (ou un paquet local pour les tests : LUX_PACKAGE=/chemin/lux.tgz).
 // Chemin avec « / » : sous Windows, les « \\ » casseraient le package.json.
-const versionLux = process.env.LUX_PACKAGE ? `file:${resolve(process.env.LUX_PACKAGE).split("\\").join("/")}` : PKG.luxVersion;
+// Source de LUX : npm une fois publié (luxSource = "^0.4.1"), sinon directement GitHub.
+const versionLux = process.env.LUX_PACKAGE ? `file:${resolve(process.env.LUX_PACKAGE).split("\\").join("/")}` : PKG.luxSource ?? PKG.luxVersion;
 const devDeps = langage === "ts" ? PKG.typescriptDeps : {};
 const VARIABLES = {
   nom,

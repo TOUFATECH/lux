@@ -42,7 +42,7 @@ for (const langage of ["ts", "js"]) {
       }
       const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
       assert.equal(pkg.name, "mon-projet");
-      assert.match(pkg.dependencies["@toufatech/lux"], /^\^\d/);
+      assert.match(pkg.dependencies["@toufatech/lux"], /^(\^\d|github:TOUFATECH\/lux)/);
 
       // Secret de développement unique, .env jamais versionné
       assert.match(readFileSync(join(dir, ".env"), "utf8"), /^LUX_SECRET=[a-f0-9]{64}$/m);

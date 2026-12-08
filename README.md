@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/assets/lux-icone-256.png" width="112" height="112" alt="Logo LUX"></p>
+
 # LUX — le framework web de TOUFATECH
 
 Framework full-stack sur le modèle de Next.js : routage par dossiers, rendu serveur, layouts, routes API, composants interactifs.
@@ -15,10 +17,12 @@ Détails et méthode : [docs/performance.md](docs/performance.md)
 ## Démarrer
 
 ```bash
-npm create @toufatech/lux@latest mon-site     # ou pnpm / yarn / bun create @toufatech/lux
+npx github:TOUFATECH/lux create mon-site      # directement depuis GitHub
 cd mon-site
 npm run dev                                   # http://localhost:3000
 ```
+
+Une fois LUX publié sur npm : `npm create @toufatech/lux@latest mon-site` (ou pnpm / yarn / bun), et `npm install @toufatech/lux` pour l'ajouter à un projet existant.
 
 Windows, macOS, Linux, Docker : [docs/installation.md](docs/installation.md). Il faut Node.js 22 ou plus (26 LTS conseillé).
 
