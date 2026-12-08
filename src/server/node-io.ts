@@ -40,7 +40,7 @@ export function nodeIncoming(req: IncomingMessage, cfg: ResolvedConfig): Incomin
 
 /** Écrit une réponse du cœur dans la réponse Node (compression des textes, streaming SSE). */
 export async function writeResponse(req: IncomingMessage, res: ServerResponse, out: Out) {
-  if (isLite(out)) return writeLite(req, res, out.status, out.headers, out.body);
+  if (isLite(out)) return writeLite(req, res, out.status, out.headers, out.body, out.cookies);
   const response = out;
   res.statusCode = response.status;
   const cookies = response.headers.getSetCookie();
@@ -71,9 +71,10 @@ export async function writeResponse(req: IncomingMessage, res: ServerResponse, o
 }
 
 /** Réponse légère : écrite directement, sans passer par un objet Response. */
-function writeLite(req: IncomingMessage, res: ServerResponse, status: number, headers: Record<string, string>, body: string | null) {
+function writeLite(req: IncomingMessage, res: ServerResponse, status: number, headers: Record<string, string>, body: string | null, cookies?: string[]) {
   res.statusCode = status;
   for (const k in headers) res.setHeader(k, headers[k]);
+  if (cookies?.length) res.setHeader("Set-Cookie", cookies);
   if (body === null || req.method === "HEAD") return void res.end();
   finish(req, res, Buffer.from(body), headers["Content-Type"] ?? "", false);
 }

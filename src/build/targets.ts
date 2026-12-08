@@ -28,9 +28,9 @@ function moduleMap(root: string, manifest: Manifest, fromDir: string): string {
     if (r.page) names.add(r.page);
     if (r.route) names.add(r.route);
     r.layouts.forEach((l) => names.add(l));
+    if (r.error) names.add(r.error);
   }
-  if (manifest.notFound) names.add(manifest.notFound);
-  if (manifest.rootLayout) names.add(manifest.rootLayout);
+  for (const n of [manifest.notFound, manifest.rootLayout, manifest.middleware, manifest.rootError]) if (n) names.add(n);
   const lines = [...names].map((n) => {
     const file = relative(fromDir, join(root, OUT.live, "server", n + ".js"));
     return `  ${js(n)}: () => import(${imp(file.startsWith(".") ? file : "./" + file)}),`;
@@ -173,7 +173,7 @@ export default {
   const sec = Object.entries(SECURITY_HEADERS).map(([k, v]) => `  ${k}: ${v}`).join("\n");
   writeFileSync(
     join(assets, "_headers"),
-    `/_lux/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/*\n${sec}\n`,
+    `/_lux/*\n  Cache-Control: public, max-age=31536000, immutable\n\n/*\n${sec}\n\n/*.svg\n  Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox\n`,
   );
 
   // wrangler.jsonc : créé une seule fois, jamais écrasé (tu peux le modifier).
@@ -270,6 +270,8 @@ export default async function handler(req, res) {
     routes: [
       { src: "^/_lux/(.*)$", headers: { "Cache-Control": "public, max-age=31536000, immutable" }, continue: true },
       { src: "^/(.*)$", headers: SECURITY_HEADERS, continue: true },
+      // SVG ouvert directement : bac à sable (un SVG peut contenir du script).
+      { src: "^/(.*)\\.svg$", headers: { "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox" }, continue: true },
       { handle: "filesystem" },
       { src: "^/(.*)$", dest: "/index?__lux_path=/$1" },
     ],

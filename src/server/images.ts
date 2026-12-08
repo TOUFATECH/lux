@@ -19,7 +19,8 @@ import type { StaticDir } from "./static.js";
 
 const FORMATS = { avif: "image/avif", webp: "image/webp", jpeg: "image/jpeg", png: "image/png" } as const;
 type Format = keyof typeof FORMATS;
-const SOURCE = /\.(jpe?g|png|webp|avif|tiff?)$/i;
+const SOURCE = /\.(jpe?g|png|webp|avif|tiff?|gif)$/i;
+const ANIMATED = /\.gif$/i;
 const MAX_PIXELS = 50_000_000; // image d'origine : 50 mégapixels maximum
 const MAX_PARALLEL = 2;
 
@@ -74,6 +75,8 @@ export class ImageService {
     if (!src.startsWith("/") || src.startsWith("//") || !SOURCE.test(src)) return send(res, 400, "Image invalide");
     if (!this.cfg.images.widths.includes(w)) return send(res, 400, "Largeur non autorisée");
     if (!(f in FORMATS)) return send(res, 400, "Format non autorisé");
+    // GIF animé → WebP animé seulement (l'AVIF animé n'est pas pris en charge partout).
+    if (ANIMATED.test(src) && f !== "webp") return send(res, 400, "Format non autorisé pour un GIF");
     const file = this.publicFiles.resolve(src.slice(1));
     if (!file || !existsSync(file)) return send(res, 404, "Image introuvable");
 
@@ -93,7 +96,8 @@ export class ImageService {
     let type: string = FORMATS[f];
     if (!sharp) {
       body = readFileSync(file); // repli : image d'origine
-      type = SOURCE.exec(file)![1].toLowerCase().startsWith("png") ? "image/png" : "image/jpeg";
+      const ext = SOURCE.exec(file)![1].toLowerCase();
+      type = ext === "gif" ? "image/gif" : ext.startsWith("png") ? "image/png" : "image/jpeg";
     } else {
       body = await this.convert(sharp, file, key, w, f, quality);
     }
@@ -109,7 +113,8 @@ export class ImageService {
     if (inFlight) return inFlight;
 
     const job = this.slot(async () => {
-      let img = sharp(file, { limitInputPixels: MAX_PIXELS, failOn: "error" })
+      // GIF : toutes les images de l'animation (limite de pixels appliquée à l'ensemble).
+      let img = sharp(file, { limitInputPixels: MAX_PIXELS, failOn: "error", animated: ANIMATED.test(file) })
         .rotate() // respecte l'orientation des photos de téléphone
         .resize({ width: w, withoutEnlargement: true });
       if (f === "avif") img = img.avif({ quality: Math.max(30, quality - 20), effort: 2 });

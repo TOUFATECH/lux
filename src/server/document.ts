@@ -13,6 +13,8 @@ const NO_PRERENDER =
   "[rel~=nofollow], [data-no-prefetch], [download], a[href*=logout i], a[href*=deconnexion i], " +
   "a[href*=signout i], a[href*=sign-out i], a[href*=supprimer i], a[href*=delete i]";
 
+const DEV_RELOAD = `new EventSource("/_lux/reload").onmessage=function(e){if(e.data!=="css")return location.reload();fetch(location.href,{headers:{accept:"text/html"}}).then(function(r){return r.text()}).then(function(h){var d=new DOMParser().parseFromString(h,"text/html"),s='style,link[rel="stylesheet"]';document.head.querySelectorAll(s).forEach(function(n){n.remove()});d.head.querySelectorAll(s).forEach(function(n){document.head.appendChild(n)})})}`;
+
 export class DocumentBuilder {
   private rulesJson: string | null = null;
 
@@ -68,6 +70,7 @@ export class DocumentBuilder {
   }
 
   private styles(css: string[], n: string): string {
+    if (css.length === 0) return ""; // pas de CSS : pas de balise vide
     if (this.shouldInline(css)) {
       const text = css.map((h) => this.readCss(h)).join("").replace(/<\/style/gi, "<\\/style");
       return `<style nonce="${n}">${text}</style>`;
@@ -110,6 +113,7 @@ export class DocumentBuilder {
 
   /** Développement : la page se recharge toute seule après chaque recompilation. */
   private liveReload(n: string): string {
-    return this.dev ? `<script nonce="${n}">new EventSource("/_lux/reload").onmessage=()=>location.reload()</script>` : "";
+    // Dev : rechargement automatique ; une modification de style seule remplace le CSS sans recharger.
+    return this.dev ? `<script nonce="${n}">${DEV_RELOAD}</script>` : "";
   }
 }

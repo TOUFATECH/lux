@@ -4,6 +4,7 @@
 
 import { Fragment, isSignal, isVNode, type Component } from "../core/shared.js";
 import { effect } from "../core/signals.js";
+import { read } from "../core/control.js";
 import { safeUrl } from "../security/url.js";
 
 const URL_ATTRS = new Set(["href", "src", "action", "formaction", "xlink:href", "poster", "cite", "data"]);
@@ -25,6 +26,8 @@ export function toDom(node: unknown, svg = false): Node {
 
   const { type, props } = node;
   if (type === Fragment) return toDom(props.children, svg);
+  // <For> : liste à clés, mise à jour au plus juste.
+  if (typeof type === "function" && (type as any).__luxFor) return keyedList(props as any, svg);
   if (typeof type === "function") {
     const out = (type as Component)(props);
     if (out instanceof Promise) {
@@ -75,6 +78,96 @@ function reactiveRegion(source: unknown, svg: boolean): Node {
   return frag;
 }
 
+// Liste à clés : chaque élément garde ses nœuds DOM tant que sa clé existe.
+// Seuls les éléments nouveaux sont créés, les retirés supprimés, les déplacés déplacés.
+function keyedList(props: { each: unknown; key?: (item: unknown, i: number) => unknown; children: (item: unknown, i: number) => unknown; fallback?: unknown }, svg: boolean): Node {
+  const start = document.createComment("for");
+  const end = document.createComment("/for");
+  const frag = document.createDocumentFragment();
+  frag.append(start, end);
+  let rows = new Map<unknown, Node[]>();
+  let empty: Node[] = [];
+
+  effect(() => {
+    const list = (read(props.each as any) as unknown[]) ?? [];
+    const parent = (end.parentNode ?? frag) as Node;
+    const next = new Map<unknown, Node[]>();
+    for (const n of empty) n.parentNode?.removeChild(n);
+    empty = [];
+    list.forEach((item, i) => {
+      let k = props.key ? props.key(item, i) : item;
+      if (next.has(k)) k = `${String(k)}#${i}`; // clé en double : on évite d'écraser une ligne
+      const old = rows.get(k);
+      if (old) {
+        next.set(k, old);
+        rows.delete(k);
+      } else {
+        const dom = toDom(props.children(item, i), svg);
+        next.set(k, dom instanceof DocumentFragment ? [...dom.childNodes] : [dom]);
+      }
+    });
+    // Lignes disparues
+    for (const nodes of rows.values()) for (const n of nodes) n.parentNode?.removeChild(n);
+    // Remise en ordre. La ligne qui contient le champ actif ne bouge JAMAIS (un élément
+    // déplacé perd le focus) : les autres lignes se placent autour d'elle.
+    const rowsInOrder = [...next.values()];
+    const active = document.activeElement;
+    const pivot = active ? rowsInOrder.findIndex((nodes) => nodes.some((n) => n === active || n.contains(active))) : -1;
+    if (pivot >= 0) {
+      const anchor = rowsInOrder[pivot];
+      for (let i = 0; i < pivot; i++) for (const n of rowsInOrder[i]) parent.insertBefore(n, anchor[0]);
+      let ref: Node = anchor[anchor.length - 1];
+      for (let i = pivot + 1; i < rowsInOrder.length; i++) {
+        for (const n of rowsInOrder[i]) {
+          parent.insertBefore(n, ref.nextSibling);
+          ref = n;
+        }
+      }
+    } else {
+      // Sans focus : on ne déplace que ce qui n'est pas déjà à sa place.
+      let cursor: Node | null = start.nextSibling;
+      for (const nodes of rowsInOrder) {
+        if (nodes[0] === cursor) {
+          cursor = nodes[nodes.length - 1].nextSibling;
+          continue;
+        }
+        for (const n of nodes) parent.insertBefore(n, cursor ?? end);
+      }
+    }
+    if (list.length === 0 && props.fallback != null) {
+      const fb = toDom(props.fallback, svg);
+      empty = fb instanceof DocumentFragment ? [...fb.childNodes] : [fb];
+      for (const n of empty) parent.insertBefore(n, end);
+    }
+    rows = next;
+  });
+  return frag;
+}
+
+// model={signal} : le champ et la valeur restent synchronisés dans les deux sens.
+function bindModel(el: Element, sig: { value: unknown }) {
+  const input = el as HTMLInputElement;
+  const kind = (input.type ?? "").toLowerCase();
+  if (kind === "checkbox") {
+    effect(() => void (input.checked = Boolean(sig.value)));
+    input.addEventListener("change", () => (sig.value = input.checked));
+  } else if (kind === "radio") {
+    effect(() => void (input.checked = sig.value === input.value));
+    input.addEventListener("change", () => input.checked && (sig.value = input.value));
+  } else {
+    const numeric = kind === "number" || kind === "range";
+    // Les <option> sont ajoutées après : on attend la fin du rendu pour un <select>.
+    const apply = () => {
+      const v = sig.value == null ? "" : String(sig.value);
+      if (input.value !== v) input.value = v;
+    };
+    effect(() => (el.tagName === "SELECT" ? queueMicrotask(apply) : apply()));
+    input.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => {
+      sig.value = numeric ? (input.value === "" ? null : Number(input.value)) : input.value;
+    });
+  }
+}
+
 function applyProp(el: Element, name: string, value: unknown) {
   if (name === "className") name = "class";
   if (name === "htmlFor") name = "for";
@@ -102,6 +195,11 @@ function applyProp(el: Element, name: string, value: unknown) {
 }
 
 function setProp(el: Element, name: string, value: unknown) {
+  if (name === "model") {
+    if (isSignal(value)) bindModel(el, value);
+    else applyProp(el, "value", value);
+    return;
+  }
   if (name === "ref") {
     if (typeof value === "function") value(el);
     else if (isSignal(value)) value.value = el;

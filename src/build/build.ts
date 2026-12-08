@@ -8,13 +8,14 @@
 
 import * as esbuild from "esbuild";
 import { createHash } from "node:crypto";
-import { realpathSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { brotliCompressSync, constants as zlib, gzipSync } from "node:zlib";
 import { resolveConfig, type ResolvedConfig } from "../config/config.js";
 import { scanApp } from "../router/router.js";
 import { checkProject, findSecrets, printFindings } from "../security/check.js";
 import { OUT, type Manifest } from "./manifest.js";
+import { assetPlugin, cssPlugin } from "./css.js";
 import { clientGuard, islandId, luxResolver, publicEnv, RUNTIME, SOURCE, useClientOnServer, USE_CLIENT } from "./plugins.js";
 
 export type { Manifest } from "./manifest.js";
@@ -83,13 +84,13 @@ async function compile(root: string, out: string, dev: boolean, cfg: ResolvedCon
     platform: "node",
     target: "node20",
     packages: "external",
-    plugins: [luxResolver("server"), useClientOnServer(root)],
+    plugins: [luxResolver("server"), useClientOnServer(root), assetPlugin(root, join(out, "client", "assets")), cssPlugin(root)],
   });
   // Le code serveur est en modules ES : Node le charge directement, sans essai/erreur.
   writeFileSync(join(out, "server", "package.json"), '{"type":"module"}\n');
 
-  // 2. CSS importé par les layouts et pages, avec empreinte (cache d'un an).
-  const { css, cssText } = copyCss(root, out, Object.keys(scan.entries), server.metafile!);
+  // 2. CSS importé par les layouts et pages, avec empreinte (cache d'un an), minifié en production.
+  const { css, cssText } = await copyCss(root, out, Object.keys(scan.entries), server.metafile!, dev, cfg);
 
   // 3. Navigateur
   const client = await compileClient(root, out, dev, cfg);
@@ -103,6 +104,8 @@ async function compile(root: string, out: string, dev: boolean, cfg: ResolvedCon
     routes: scan.routes,
     notFound: scan.notFound,
     rootLayout: scan.rootLayout,
+    middleware: scan.middleware,
+    rootError: scan.rootError,
     css,
     cssText,
     ...client,
@@ -111,7 +114,7 @@ async function compile(root: string, out: string, dev: boolean, cfg: ResolvedCon
   return manifest;
 }
 
-function copyCss(root: string, out: string, names: string[], meta: esbuild.Metafile) {
+async function copyCss(root: string, out: string, names: string[], meta: esbuild.Metafile, dev: boolean, cfg: ResolvedConfig) {
   const css: Record<string, string[]> = {};
   const cssText: Record<string, string> = {};
   mkdirSync(join(out, "client", "css"), { recursive: true });
@@ -120,12 +123,17 @@ function copyCss(root: string, out: string, names: string[], meta: esbuild.Metaf
     const output = meta.outputs[relative(root, join(out, "server", name + ".js")).split("\\").join("/")];
     if (!output?.cssBundle) continue;
     const src = join(root, output.cssBundle);
-    const hash = createHash("sha256").update(readFileSync(src)).digest("hex").slice(0, 10);
+    let text = readFileSync(src, "utf8");
+    // Production : CSS réduit (espaces, commentaires) et adapté aux navigateurs visés.
+    if (!dev) {
+      const targets = cfg.build.browsers.filter((b) => !b.startsWith("es"));
+      text = (await esbuild.transform(text, { loader: "css", minify: true, target: targets })).code;
+    }
+    const hash = createHash("sha256").update(text).digest("hex").slice(0, 10);
     const file = `${name.replace(/[^A-Za-z0-9]+/g, "_")}-${hash}.css`;
-    copyFileSync(src, join(out, "client", "css", file));
+    writeFileSync(join(out, "client", "css", file), text);
     css[name] = [`/_lux/css/${file}`];
     // Contenu gardé dans le manifeste (jusqu'à 64 Ko) pour pouvoir l'inclure dans la page.
-    const text = readFileSync(src, "utf8");
     if (text.length <= 65_536) cssText[css[name][0]] = text;
   }
   return { css, cssText };
@@ -157,7 +165,7 @@ async function compileClient(root: string, out: string, dev: boolean, cfg: Resol
     target: cfg.build.browsers,
     minify: !dev,
     define: { ...base.define, ...publicEnv() },
-    plugins: [luxResolver("client"), clientGuard(root)],
+    plugins: [luxResolver("client"), clientGuard(root), assetPlugin(root, join(out, "client", "assets")), cssPlugin(root)],
   });
 
   // Dernier filet : aucune clé secrète ne doit se trouver dans le JS public.

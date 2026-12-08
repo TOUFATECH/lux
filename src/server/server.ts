@@ -35,7 +35,10 @@ export interface LuxServer {
   config: ResolvedConfig;
   app: LuxApp;
   /** À appeler après une recompilation (mode dev) : recharge le manifeste et prévient le navigateur. */
-  reload(): void;
+  /** Dev : prévient les pages ouvertes. "css" = remplace les styles sans recharger. */
+  reload(kind?: "full" | "css"): void;
+  /** Dev : erreur de compilation à afficher dans le navigateur (null = corrigée). */
+  setBuildError(message: string | null): void;
   /** Gestionnaire Node brut (req, res) : pour l'intégrer à un autre serveur, Vercel, ou les tests. */
   handle(req: IncomingMessage, res: ServerResponse): Promise<void>;
 }
@@ -68,6 +71,7 @@ export function createLuxServer({ root, dev = false, config }: LuxServerOptions)
   const publicFiles = new StaticDir(join(root, "public"), dev ? "no-cache" : "public, max-age=3600");
   const images = new ImageService(cfg, publicFiles, root);
   const reloadClients = new Set<ServerResponse>();
+  let buildError: string | null = null;
 
   if (!dev) for (const w of productionWarnings(cfg)) console.warn(`  ⚠️  ${w}`);
 
@@ -82,6 +86,8 @@ export function createLuxServer({ root, dev = false, config }: LuxServerOptions)
       const readOnly = inc.method === "GET" || inc.method === "HEAD";
 
       if (dev && pathname === "/_lux/reload") return liveReload(req, res);
+      // Dev : erreur de compilation affichée dans la page, qui se recharge seule une fois corrigée.
+      if (dev && buildError && (req.headers.accept ?? "").includes("text/html")) return devErrorPage(res, buildError);
       if (pathname === "/_lux/image" && readOnly) return await images.handle(req, res, inc.url);
       if (pathname.startsWith("/_lux/") && compiled.serve(req, res, pathname.slice("/_lux/".length))) return;
       if (readOnly && pathname !== "/" && !pathname.startsWith("/_lux/") && publicFiles.serve(req, res, pathname.slice(1))) return;
@@ -91,6 +97,15 @@ export function createLuxServer({ root, dev = false, config }: LuxServerOptions)
       console.error("[LUX]", err);
       send(res, 500, "Erreur serveur");
     }
+  }
+
+  function devErrorPage(res: ServerResponse, message: string) {
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+    res.writeHead(500, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Erreur de compilation</title>
+<style>body{margin:0;font:16px/1.6 system-ui,sans-serif;background:#1c1917;color:#fafaf9}main{max-width:960px;margin:0 auto;padding:40px 24px}h1{font-size:26px;margin:0 0 6px;color:#ff8a8a}p{color:#d6d3d1;margin:0 0 20px}pre{background:#292524;border-left:4px solid #e63946;padding:18px 20px;border-radius:10px;overflow:auto;white-space:pre-wrap;font:14px/1.6 ui-monospace,monospace}</style>
+<main><h1>Erreur de compilation</h1><p>Corrige le fichier indiqué et enregistre : la page se rechargera toute seule.</p><pre>${esc(message)}</pre></main>
+<script>new EventSource("/_lux/reload").onmessage=function(){location.reload()}</script></html>`);
   }
 
   function liveReload(req: IncomingMessage, res: ServerResponse) {
@@ -112,9 +127,14 @@ export function createLuxServer({ root, dev = false, config }: LuxServerOptions)
     config: cfg,
     app,
     handle,
-    reload() {
+    reload(kind: "full" | "css" = "full") {
       manifest = readManifest();
       app.reset();
+      buildError = null;
+      for (const c of reloadClients) c.write(`data: ${kind === "css" ? "css" : "reload"}\n\n`);
+    },
+    setBuildError(message: string | null) {
+      buildError = message;
       for (const c of reloadClients) c.write("data: reload\n\n");
     },
   };

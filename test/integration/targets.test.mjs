@@ -51,7 +51,7 @@ test("Vercel : Build Output API v3, routage et fonction Node", async (t) => {
   assert.match(vc.runtime, /^nodejs\d+\.x$/);
   const config = JSON.parse(readFileSync(join(out, "config.json"), "utf8"));
   assert.equal(config.version, 3);
-  assert.deepEqual(config.routes.map((r) => r.handle ?? r.dest ?? "headers"), ["headers", "headers", "filesystem", "/index?__lux_path=/$1"]);
+  assert.deepEqual(config.routes.map((r) => r.handle ?? r.dest ?? "headers"), ["headers", "headers", "headers", "filesystem", "/index?__lux_path=/$1"]);
   assert.deepEqual(config.images.sizes, [240, 320, 480, 640, 800, 1024, 1280]);
   assert.ok(existsSync(join(out, "static/favicon.svg")));
   assert.ok(!readFileSync(join(out, "functions/index.func/index.mjs"), "utf8").includes("from \"sharp\""), "sharp non embarqué");

@@ -14,6 +14,8 @@ export interface RenderContext {
   islandSrc?: (id: string) => string;
   /** Nonce CSP de la requête : ajouté tout seul aux <script> et <style> écrits dans le JSX. */
   nonce?: string;
+  /** Valeur du <select model> en cours (pour cocher la bonne <option>). */
+  selectValue?: string;
 }
 
 // Props d'îlot qui ressemblent à des secrets : elles partiraient dans le HTML public.
@@ -75,6 +77,15 @@ function renderAttrs(props: Record<string, any>, type: string): string {
     if (rawName === "children" || rawName === "key" || rawName === "ref" || rawName === "lux-delay") continue;
     if (rawName.startsWith("on")) continue; // événements : seulement côté client
     if (rawName === "dangerouslySetInnerHTML") continue;
+    // model={signal} : liaison de formulaire. Côté serveur, on écrit seulement la valeur actuelle.
+    if (rawName === "model") {
+      const v = unwrap(rawValue);
+      const kind = String(unwrap(props.type) ?? "").toLowerCase();
+      if (kind === "checkbox") out += v ? " checked" : "";
+      else if (kind === "radio") out += v === unwrap(props.value) ? " checked" : "";
+      else if (type !== "textarea" && type !== "select" && v != null) out += ` value="${escapeAttr(String(v))}"`;
+      continue;
+    }
     // srcdoc = du HTML exécuté dans une iframe : interdit (risque XSS).
     if (rawName.toLowerCase() === "srcdoc") {
       warnOnce("srcdoc", "LUX : attribut srcdoc ignoré (risque XSS). Utilise src avec une vraie page.");
@@ -124,7 +135,8 @@ function render(node: unknown, ctx: RenderContext): Out {
   if (typeof node === "function") return render((node as () => unknown)(), ctx);
   if (!isVNode(node)) return escapeHtml(String(node));
 
-  const { type, props } = node;
+  const { type } = node;
+  let props = node.props;
 
   if (type === Fragment) return render(props.children, ctx);
 
@@ -138,6 +150,12 @@ function render(node: unknown, ctx: RenderContext): Out {
   if (typeof type !== "string" || !SAFE_NAME.test(type)) {
     throw new Error(`LUX : nom de balise invalide « ${String(type)} »`);
   }
+
+  // <textarea model={…}> : la valeur est le contenu de la balise.
+  if (type === "textarea" && props.model !== undefined) props = { ...props, children: unwrap(props.model) ?? "" };
+  // <select model={…}> : l'option correspondante est sélectionnée.
+  if (type === "select" && props.model !== undefined) ctx = { ...ctx, selectValue: String(unwrap(props.model) ?? "") };
+  if (type === "option" && ctx.selectValue !== undefined && String(unwrap(props.value) ?? "") === ctx.selectValue) props = { ...props, selected: true };
 
   // <script> et <style> écrits dans le JSX reçoivent le nonce CSP automatiquement.
   let attrs = renderAttrs(props, type);

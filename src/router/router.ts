@@ -24,18 +24,26 @@ export interface RouteEntry {
   route?: string;
   /** Layouts à appliquer, de la racine vers la page */
   layouts: string[];
+  /** Page d'erreur la plus proche (error.tsx), affichée si le rendu plante */
+  error?: string;
+  /** Nombre de layouts au-dessus de cette page d'erreur (elle s'affiche dedans) */
+  errorDepth?: number;
 }
 
 export interface ScanResult {
   routes: RouteEntry[];
   notFound?: string;
   rootLayout?: string;
+  /** app/middleware.ts : exécuté avant chaque page et route API */
+  middleware?: string;
+  /** app/error.tsx racine (erreurs hors page, ex. 404 qui plante) */
+  rootError?: string;
   /** nom de sortie → chemin source absolu (pour esbuild) */
   entries: Record<string, string>;
 }
 
 const EXT = /\.(tsx|ts|jsx|js)$/;
-const SPECIAL = ["page", "layout", "route", "not-found"] as const;
+const SPECIAL = ["page", "layout", "route", "not-found", "error", "middleware"] as const;
 
 /** Parcourt app/ et construit la liste des routes. */
 export function scanApp(appDir: string): ScanResult {
@@ -43,8 +51,10 @@ export function scanApp(appDir: string): ScanResult {
   const entries: Record<string, string> = {};
   let notFound: string | undefined;
   let rootLayout: string | undefined;
+  let middleware: string | undefined;
+  let rootError: string | undefined;
 
-  function walk(dir: string, rel: string[], urlSegs: Segment[], layouts: string[]) {
+  function walk(dir: string, rel: string[], urlSegs: Segment[], layouts: string[], err?: { file: string; depth: number }) {
     const names = readdirSync(dir).sort();
     const files: Partial<Record<(typeof SPECIAL)[number], string>> = {};
     for (const name of names) {
@@ -60,9 +70,15 @@ export function scanApp(appDir: string): ScanResult {
     }
 
     const chain = files.layout ? [...layouts, files.layout] : layouts;
+    // error.tsx s'affiche à l'intérieur du layout de son dossier.
+    const errorHere = files.error ? { file: files.error, depth: chain.length } : err;
     if (rel.length === 0) {
       notFound = files["not-found"];
       rootLayout = files.layout;
+      middleware = files.middleware;
+      rootError = files.error;
+    } else if (files.middleware) {
+      throw new Error(`LUX : middleware.ts doit être à la racine de app/ (trouvé dans ${dir})`);
     }
     if (files.page && files.route) {
       throw new Error(`LUX : page et route dans le même dossier (${dir}). Choisis l'un ou l'autre.`);
@@ -74,19 +90,20 @@ export function scanApp(appDir: string): ScanResult {
         page: files.page,
         route: files.route,
         layouts: files.page ? chain : [],
+        ...(files.page && errorHere ? { error: errorHere.file, errorDepth: errorHere.depth } : {}),
       });
     }
 
     for (const name of names) {
       const full = join(dir, name);
       if (!statSync(full).isDirectory() || name.startsWith("_") || name.startsWith(".")) continue;
-      walk(full, [...rel, name], [...urlSegs, ...parseSegment(name)], chain);
+      walk(full, [...rel, name], [...urlSegs, ...parseSegment(name)], chain, errorHere);
     }
   }
 
   walk(appDir, [], [], []);
   routes.sort(compareRoutes);
-  return { routes, notFound, rootLayout, entries };
+  return { routes, notFound, rootLayout, middleware, rootError, entries };
 }
 
 function parseSegment(name: string): Segment[] {

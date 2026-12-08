@@ -109,9 +109,12 @@ async function dev() {
             console.log("  ↻ Réglages rechargés (redémarre lux dev pour les réglages du serveur)");
           }
           await timed(`Recompilé (${file})`, () => build({ root, dev: true, config: cfg }));
-          lux.reload();
+          // Style seul modifié : remplacé dans la page sans la recharger (on garde ce qui est tapé, ouvert…).
+          lux.reload(/\.(css|scss|sass|less)$/.test(file) ? "css" : "full");
         } catch (e) {
-          console.error("  ✗ Erreur :\n", (e as Error).message);
+          const message = (e as Error).message;
+          console.error("  ✗ Erreur :\n", message);
+          lux.setBuildError(message);
         }
       });
     }, 80);

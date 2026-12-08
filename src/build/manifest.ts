@@ -8,6 +8,8 @@ export interface Manifest {
   routes: RouteEntry[];
   notFound?: string;
   rootLayout?: string;
+  middleware?: string;
+  rootError?: string;
   /** nom de sortie (page ou layout) → feuilles de style à charger */
   css: Record<string, string[]>;
   /** contenu des feuilles de style (pour les inclure dans la page sans lire le disque) */

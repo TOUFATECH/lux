@@ -35,7 +35,7 @@ export interface ImageRuntime {
 
 const KEY = Symbol.for("lux.images");
 const DEFAULT: ImageRuntime = { widths: [320, 480, 640, 768, 1024, 1280, 1600, 1920], formats: ["avif", "webp"], version: () => null };
-const OPTIMIZABLE = /\.(jpe?g|png|webp|avif|tiff?)$/i;
+const OPTIMIZABLE = /\.(jpe?g|png|webp|avif|tiff?|gif)$/i;
 
 const runtime = (): ImageRuntime => (globalThis as any)[KEY] ?? DEFAULT;
 
@@ -57,7 +57,7 @@ export function Image(props: ImageProps): VNode {
     fetchpriority: priority ? "high" : undefined,
   };
 
-  // URL externe, SVG, GIF : affichés tels quels.
+  // URL externe, SVG : affichés tels quels.
   if (!src.startsWith("/") || src.startsWith("//") || !OPTIMIZABLE.test(src.split("?")[0])) {
     return createVNode("img", { ...imgProps, src });
   }
@@ -68,6 +68,18 @@ export function Image(props: ImageProps): VNode {
   // Jusqu'à 2× la largeur d'affichage (écrans haute densité).
   let widths = rt.widths.filter((w) => w <= width * 2);
   if (widths.length === 0) widths = [rt.widths[0]];
+  // GIF animé : WebP animé (bien plus léger), sinon le GIF d'origine.
+  if (/\.gif$/i.test(src.split("?")[0])) {
+    if (!rt.formats.includes("webp") && rt.url === undefined) return createVNode("img", { ...imgProps, src });
+    const gurl = (w: number) => (rt.url ? rt.url(src, w, "webp") : `/_lux/image?src=${encodeURIComponent(src)}&w=${w}&f=webp${v ? `&v=${v}` : ""}`);
+    const gsizes = sizes ?? `(max-width: ${width}px) 100vw, ${width}px`;
+    return createVNode("picture", {
+      children: [
+        createVNode("source", { type: "image/webp", srcset: widths.map((w) => `${gurl(w)} ${w}w`).join(", "), sizes: gsizes }),
+        createVNode("img", { ...imgProps, src }),
+      ],
+    });
+  }
   const fallback = /\.png$/i.test(src) ? "png" : "jpeg";
   const url = (w: number, f: string) =>
     rt.url ? rt.url(src, w, f) : `/_lux/image?src=${encodeURIComponent(src)}&w=${w}&f=${f}${v ? `&v=${v}` : ""}`;

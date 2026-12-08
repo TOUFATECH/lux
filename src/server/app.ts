@@ -8,10 +8,12 @@
 //
 // Ordre de traitement :
 //   1. guard()   → taille d'URL, méthode, Host, LUX Shield (appelé aussi avant les fichiers statiques)
-//   2. SEO       → sitemap.xml, robots.txt automatiques
-//   3. route.ts  → route API
-//   4. page.tsx  → rendu HTML (GET) ou action de formulaire (POST)
-//   5. sinon     → page 404
+//   2. redirects → redirections de lux.config
+//   3. SEO       → sitemap.xml, robots.txt automatiques
+//   4. middleware.ts → contrôle commun (connexion…), avant TOUTE page ou route API
+//   5. route.ts  → route API
+//   6. page.tsx  → rendu HTML (GET) ou action de formulaire (POST) ; error.tsx si ça plante
+//   7. sinon     → page 404
 
 import { createHash } from "node:crypto";
 import type { Manifest } from "../build/manifest.js";
@@ -26,7 +28,9 @@ import { isCrossSiteHeaders, sameOriginHeaders } from "../security/origin.js";
 import { isLimit, RateLimiter } from "../security/rate-limit.js";
 import { cleanForm, Shield, tokenTime } from "../security/shield.js";
 import { DocumentBuilder } from "./document.js";
-import { newNonce, PageCache } from "./page-cache.js";
+import { cacheRule, newNonce, PageCache } from "./page-cache.js";
+import { CookieJar } from "../tools/cookies.js";
+import { compilePattern, fillPattern, normalizePath } from "../router/patterns.js";
 import { robotsTxt, sitemapXml } from "./seo.js";
 
 export type Module = Record<string, any>;
@@ -38,13 +42,35 @@ export interface LiteResponse {
   status: number;
   headers: Record<string, string>;
   body: string | null;
+  /** En-têtes Set-Cookie (plusieurs possibles) */
+  cookies?: string[];
 }
 export type Out = Response | LiteResponse;
 export const isLite = (r: Out): r is LiteResponse => (r as LiteResponse).lite === true;
 
 /** Convertit en Response standard (Cloudflare, Vercel Edge, tests). */
 export function toResponse(r: Out): Response {
-  return isLite(r) ? new Response(r.body, { status: r.status, headers: r.headers }) : r;
+  if (!isLite(r)) return r;
+  const res = new Response(r.body, { status: r.status, headers: r.headers });
+  for (const c of r.cookies ?? []) res.headers.append("Set-Cookie", c);
+  return res;
+}
+
+/** Ajoute des cookies à une réponse du cœur. */
+function withCookies(res: Out, cookies: string[]): Out {
+  if (cookies.length === 0) return res;
+  if (isLite(res)) {
+    res.cookies = [...(res.cookies ?? []), ...cookies];
+    return res;
+  }
+  try {
+    for (const c of cookies) res.headers.append("Set-Cookie", c);
+    return res;
+  } catch {
+    const copy = new Response(res.body, res);
+    for (const c of cookies) copy.headers.append("Set-Cookie", c);
+    return copy;
+  }
 }
 type Params = Record<string, string | string[]>;
 
@@ -68,6 +94,11 @@ export interface AppOptions {
   dev?: boolean;
   /** Charge un module compilé par son nom (ex. "app/blog/[slug]/page"). */
   load: (name: string) => Promise<Module>;
+}
+
+/** Données d'une requête partagées entre middleware, action et réponse. */
+interface Scope {
+  jar: CookieJar | null;
 }
 
 export const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
@@ -151,19 +182,71 @@ export function createApp({ getManifest, cfg, dev = false, load }: AppOptions) {
   async function handle(inc: Incoming): Promise<Out> {
     const blocked = guard(inc);
     if (blocked) return blocked;
+    const scope: Scope = { jar: null };
     let res: Out;
     try {
-      res = await route(inc);
+      res = await route(inc, scope);
     } catch (err) {
       res = await handleError(err, inc);
     }
-    return secure(res, inc);
+    if (scope.jar) res = withCookies(res, scope.jar.headers());
+    return secure(configHeaders(res, inc), inc);
   }
 
-  async function route(inc: Incoming): Promise<Out> {
+  /** En-têtes de lux.config (headers: [{ path, headers }]). */
+  function configHeaders(res: Out, inc: Incoming): Out {
+    if (cfg.headers.length === 0) return res;
+    const path = normalizePath(inc.url.pathname) ?? inc.url.pathname;
+    for (const rule of cfg.headers) {
+      if (!compilePattern(rule.path).test(path)) continue;
+      for (const [k, v] of Object.entries(rule.headers)) {
+        if (isLite(res)) res.headers[k] = v;
+        else {
+          try {
+            res.headers.set(k, v);
+          } catch {
+            res = new Response(res.body, res);
+            res.headers.set(k, v);
+          }
+        }
+      }
+    }
+    return res;
+  }
+
+  /** Middleware (app/middleware.ts) : null = continuer. */
+  async function runMiddleware(inc: Incoming, scope: Scope): Promise<Out | null> {
+    const name = getManifest().middleware;
+    if (!name) return null;
+    const mod = await load(name);
+    const fn = mod.default ?? mod.middleware;
+    if (typeof fn !== "function") throw new Error("LUX : app/middleware.ts doit exporter une fonction par défaut");
+    const path = normalizePath(inc.url.pathname) ?? inc.url.pathname;
+    // matcher facultatif : liste de motifs ("/admin/*"). Comparé à l'adresse normalisée (pas de contournement).
+    if (Array.isArray(mod.matcher) && !mod.matcher.some((m: string) => compilePattern(m).test(path))) return null;
+    const request = inc.requestNoBody();
+    scope.jar ??= new CookieJar(request);
+    const out: unknown = await fn({ request, url: inc.url, pathname: path, ip: inc.ip, cookies: scope.jar });
+    if (out == null) return null;
+    if (!(out instanceof Response)) throw new Error("LUX : middleware doit renvoyer une Response ou rien");
+    return out;
+  }
+
+  async function route(inc: Incoming, scope: Scope): Promise<Out> {
     const method = inc.method.toUpperCase();
     const pathname = inc.url.pathname;
     const manifest = getManifest();
+
+    // Redirections de lux.config
+    if (cfg.redirects.length) {
+      const path = normalizePath(pathname) ?? pathname;
+      for (const r of cfg.redirects) {
+        const params = compilePattern(r.from).test(path);
+        if (!params) continue;
+        const to = fillPattern(r.to, params) + (r.to.includes("?") ? "" : inc.url.search);
+        return { lite: true, status: r.permanent ? 308 : 307, headers: { Location: to }, body: null };
+      }
+    }
 
     // SEO automatique (sauf si public/ fournit les siens, servis avant)
     if (method === "GET" && pathname === "/robots.txt") return text(200, robotsTxt(siteUrl(inc)));
@@ -176,14 +259,48 @@ export function createApp({ getManifest, cfg, dev = false, load }: AppOptions) {
     }
     if (pathname.startsWith("/_lux/")) return text(404, "Introuvable");
 
+    const stop = await runMiddleware(inc, scope);
+    if (stop) return stop;
+
     const found = match(pathname);
     if (found?.route.route) return handleApi(inc, found.route, found.params);
     if (found?.route.page) {
-      if (method === "POST") return handleAction(inc, found.route, found.params);
-      if (method !== "GET" && method !== "HEAD") return text(405, "Méthode non autorisée", TEXT, { Allow: "GET, HEAD, POST" });
-      return renderPage(inc, found.route, found.params, 200);
+      if (method !== "GET" && method !== "HEAD" && method !== "POST") return text(405, "Méthode non autorisée", TEXT, { Allow: "GET, HEAD, POST" });
+      try {
+        if (method === "POST") return await handleAction(inc, found.route, found.params, scope);
+        return await renderPage(inc, found.route, found.params, 200);
+      } catch (err) {
+        if (getRedirect(err) || isNotFound(err)) throw err;
+        return renderErrorPage(inc, err, found.route);
+      }
     }
     return renderNotFound(inc);
+  }
+
+  /** Page d'erreur (error.tsx la plus proche), affichée dans les layouts de son dossier. */
+  async function renderErrorPage(inc: Incoming, err: unknown, route?: RouteEntry): Promise<Out> {
+    const ref = Math.random().toString(36).slice(2, 10);
+    console.error(`[LUX] Erreur (réf. ${ref}) sur ${inc.url.pathname} :`, err);
+    const manifest = getManifest();
+    const file = route?.error ?? manifest.rootError;
+    if (file) {
+      const layouts = route?.error ? route.layouts.slice(0, route.errorDepth ?? 0) : manifest.rootLayout ? [manifest.rootLayout] : [];
+      // En production, le visiteur ne voit jamais le détail technique : seulement une référence.
+      const error = { message: dev && err instanceof Error ? err.message : "Une erreur est survenue.", reference: ref, stack: dev && err instanceof Error ? err.stack : undefined };
+      for (const attempt of [layouts, []]) {
+        try {
+          return await renderPage(inc, { path: "", segments: [], page: file, layouts: attempt }, {}, 500, undefined, undefined, undefined, { error });
+        } catch {
+          // Le layout lui-même plante : on réessaie sans layout, puis page de secours.
+        }
+      }
+    }
+    return errorFallback(err, ref);
+  }
+
+  function errorFallback(err: unknown, ref: string): Out {
+    const detail = dev && err instanceof Error ? `<pre>${escapeHtml(err.stack ?? err.message)}</pre>` : "";
+    return text(500, `<!doctype html><meta charset="utf-8"><title>Erreur</title><h1>Erreur serveur</h1><p>Référence : ${ref}</p>${detail}`, HTML);
   }
 
   async function handleError(err: unknown, inc: Incoming): Promise<Out> {
@@ -197,10 +314,7 @@ export function createApp({ getManifest, cfg, dev = false, load }: AppOptions) {
       return { lite: true, status: redirect.status, headers: { Location: redirect.url }, body: null };
     }
     if (isNotFound(err)) return renderNotFound(inc);
-    console.error("[LUX]", err);
-    // En production, aucun détail technique n'est montré au visiteur.
-    const detail = dev && err instanceof Error ? `<pre>${escapeHtml(err.stack ?? err.message)}</pre>` : "";
-    return text(500, `<!doctype html><meta charset="utf-8"><title>Erreur</title><h1>Erreur serveur</h1>${detail}`, HTML);
+    return renderErrorPage(inc, err);
   }
 
   function siteUrl(inc: Incoming): string {
@@ -242,7 +356,7 @@ export function createApp({ getManifest, cfg, dev = false, load }: AppOptions) {
 
   /** Action de formulaire (export async function action) : marche même sans JavaScript.
    *  Vérifie l'origine (CSRF), le honeypot, le jeton signé et le délai humain. */
-  async function handleAction(inc: Incoming, route: RouteEntry, params: Params): Promise<Out> {
+  async function handleAction(inc: Incoming, route: RouteEntry, params: Params, scope: Scope): Promise<Out> {
     const mod = await load(route.page!);
     if (typeof mod.action !== "function") return text(405, "Méthode non autorisée", TEXT, { Allow: "GET, HEAD" });
     if (!sameOriginHeaders(inc.header, cfg.server.trustProxy)) return text(403, "Formulaire refusé : origine inconnue (protection CSRF).");
@@ -261,7 +375,17 @@ export function createApp({ getManifest, cfg, dev = false, load }: AppOptions) {
       return renderPage(inc, route, params, 200, undefined, request);
     }
 
-    const result = await mod.action({ request, formData: cleanForm(formData), params });
+    scope.jar ??= new CookieJar(request);
+    let result: unknown;
+    try {
+      result = await mod.action({ request, formData: cleanForm(formData), params, cookies: scope.jar });
+    } catch (err) {
+      // Après un formulaire, une redirection doit être 303 : le navigateur affiche la nouvelle
+      // page (GET) au lieu de renvoyer le formulaire une deuxième fois.
+      const r = getRedirect(err);
+      if (r && (r.status === 307 || r.status === 302)) r.status = 303;
+      throw err;
+    }
     if (result instanceof Response) return result;
     // Réaffichage (ex. erreur de saisie) : le formulaire garde son heure d'origine signée,
     // pour que l'humain puisse corriger et renvoyer tout de suite.
@@ -277,6 +401,9 @@ export function createApp({ getManifest, cfg, dev = false, load }: AppOptions) {
     actionData?: unknown,
     request?: Request,
     formSince?: string,
+    extraProps?: Record<string, unknown>,
+    /** Recalcul en arrière-plan d'une page périmée : on ne lit pas le cache. */
+    refresh = false,
   ): Promise<Out> {
     const url = inc.url;
     const searchParams = Object.fromEntries(url.searchParams);
@@ -293,15 +420,21 @@ export function createApp({ getManifest, cfg, dev = false, load }: AppOptions) {
     const pageMod = await load(route.page!);
     const headers: Record<string, string> = { "Content-Type": HTML, "Cache-Control": "no-cache" };
 
-    // `export const cache = 60` → HTML gardé 60 s en mémoire (production).
-    const ttl = Number(pageMod.cache);
-    const cacheable = !dev && status === 200 && actionData === undefined && ttl > 0 && inc.method !== "POST";
+    // `export const cache = 60` ou { ttl, stale, tags } → HTML gardé en mémoire (production).
+    const rule = cacheRule(pageMod.cache, params);
+    const cacheable = !dev && status === 200 && actionData === undefined && rule !== null && inc.method !== "POST";
     const cacheKey = url.pathname + url.search;
-    if (cacheable) {
+    if (cacheable && !refresh) {
       const hit = pageCache.get(cacheKey);
       if (hit) {
-        headers["X-Lux-Cache"] = "HIT";
+        headers["X-Lux-Cache"] = hit.stale ? "STALE" : "HIT";
         if (hit.csp) headers["Content-Security-Policy"] = hit.csp;
+        // Page périmée : servie tout de suite, et recalculée en arrière-plan (une seule fois).
+        if (hit.stale && pageCache.claimRefresh(cacheKey)) {
+          void renderPage(inc, route, params, 200, undefined, undefined, undefined, undefined, true)
+            .catch((e) => console.error("[LUX] Recalcul en arrière-plan échoué :", e))
+            .finally(() => pageCache.releaseRefresh(cacheKey));
+        }
         return htmlResponse(inc, 200, hit.html, headers);
       }
     }
@@ -318,7 +451,7 @@ export function createApp({ getManifest, cfg, dev = false, load }: AppOptions) {
       else if (mod.metadata) metas.push(mod.metadata);
     }
 
-    let tree: unknown = createVNode(pageMod.default as Component, withRequest({ params, searchParams, actionData, pathname }));
+    let tree: unknown = createVNode(pageMod.default as Component, withRequest({ params, searchParams, actionData, pathname, ...extraProps }));
     for (let i = layoutMods.length - 1; i >= 0; i--) {
       tree = createVNode(layoutMods[i].default as Component, withRequest({ params, children: tree, pathname }));
     }
@@ -339,7 +472,7 @@ export function createApp({ getManifest, cfg, dev = false, load }: AppOptions) {
       warnOnce(route.page!, `[LUX] ${route.path || route.page} : page en cache qui lit la requête (cookies, en-têtes) → mise en cache annulée pour éviter de montrer la page d'un visiteur à un autre.`);
       headers["X-Lux-Cache"] = "BYPASS";
     } else if (cacheable) {
-      pageCache.set(cacheKey, html, nonce, csp, ttl);
+      pageCache.set(cacheKey, html, nonce, csp, rule);
       headers["X-Lux-Cache"] = "MISS";
     }
     return htmlResponse(inc, status, html, headers);

@@ -20,6 +20,9 @@ export const RUNTIME = {
   serverOnly: join(DIST, "security", "server-only.js"),
 };
 
+/** Outils réservés au serveur : @toufatech/lux/cookies, /auth, /files, /cache. */
+export const SERVER_TOOLS = ["cookies", "auth", "files", "cache"];
+
 /** Directive "use client" en tête de fichier (après d'éventuels commentaires). */
 export const USE_CLIENT = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*["']use client["']/;
 export const SOURCE = /\.(tsx|ts|jsx|js)$/;
@@ -45,6 +48,11 @@ export function luxResolver(target: "server" | "client"): esbuild.Plugin {
         if (sub === "/server-only") {
           if (target === "server") return { path: RUNTIME.serverOnly };
           return { errors: [{ text: `LUX 🔒 : ${args.importer} est réservé au serveur (server-only) mais il est importé par un composant "use client". Il finirait dans le JavaScript public.` }] };
+        }
+        const tool = sub.slice(1);
+        if (SERVER_TOOLS.includes(tool)) {
+          if (target === "server") return { path: join(DIST, "tools", `${tool}.js`) };
+          return { errors: [{ text: `LUX 🔒 : « ${args.path} » est réservé au serveur (pages, actions, routes API), mais ${args.importer} est un composant "use client".` }] };
         }
         return { errors: [{ text: `LUX : import inconnu « ${args.path} »` }] };
       });

@@ -23,6 +23,7 @@ const DEFAULT_CSP: Record<string, string> = {
   "style-src": "'self' 'unsafe-inline'",
   "img-src": "'self' data: https:",
   "font-src": "'self' data:",
+  "media-src": "'self' blob: https:",
   "connect-src": "'self'",
   "frame-ancestors": "'self'",
   "base-uri": "'self'",

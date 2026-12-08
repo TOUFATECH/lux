@@ -12,6 +12,7 @@ export namespace JSX {
   export interface IntrinsicAttributes {
     key?: string | number;
   }
+  /** model={signal} sur <input>, <textarea>, <select> : valeur synchronisée dans les deux sens. */
   export interface IntrinsicElements {
     [tag: string]: { children?: Child; [attr: string]: any };
   }

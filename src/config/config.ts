@@ -32,12 +32,14 @@ const DEFAULTS: Omit<ResolvedConfig, "security"> & { security: Omit<ResolvedConf
   images: { widths: [320, 480, 640, 768, 1024, 1280, 1600, 1920], formats: ["avif", "webp"], quality: 75 },
   // Safari 15+ (iPhone iOS 15, 2021), Firefox 78+, Chrome/Edge 88+
   build: { browsers: ["es2020", "safari15", "firefox78", "chrome88", "edge88"], sourcemap: false },
+  redirects: [],
+  headers: [],
 };
 
 // Un seul secret aléatoire par processus si LUX_SECRET n'est pas défini.
 // Créé à la première demande (Cloudflare interdit le hasard au chargement du module).
 let randomSecret: string | undefined;
-const fallbackSecret = () => (randomSecret ??= randomBytes(32).toString("hex"));
+export const fallbackSecret = () => (randomSecret ??= randomBytes(32).toString("hex"));
 
 const env = (k: string) => (process.env[k] === undefined || process.env[k] === "" ? undefined : process.env[k]);
 const off = (k: string) => env(k) === "off" || env(k) === "0" || env(k) === "false";
@@ -91,6 +93,8 @@ export function resolveConfig(user: LuxConfig = {}): ResolvedConfig {
       browsers: u.build?.browsers ?? d.build.browsers,
       sourcemap: u.build?.sourcemap ?? d.build.sourcemap,
     },
+    redirects: u.redirects ?? [],
+    headers: u.headers ?? [],
   };
   validate(cfg);
   return cfg;
@@ -114,4 +118,11 @@ function validate(c: ResolvedConfig) {
   if (!(c.images.quality >= 30 && c.images.quality <= 95)) fail("images.quality doit être entre 30 et 95");
   if (c.images.formats.some((f) => f !== "avif" && f !== "webp")) fail('images.formats : "avif" et/ou "webp"');
   if (c.security.secretFromEnv && c.security.secret.length < 32) fail("LUX_SECRET doit faire au moins 32 caractères");
+  for (const r of c.redirects) {
+    if (!r.from?.startsWith("/") || typeof r.to !== "string") fail(`redirects : « from » doit commencer par / et « to » être une adresse (${JSON.stringify(r)})`);
+  }
+  for (const h of c.headers) {
+    if (!h.path?.startsWith("/") || typeof h.headers !== "object") fail(`headers : { path: "/…", headers: { … } } attendu`);
+    for (const k of Object.keys(h.headers)) if (!/^[A-Za-z0-9-]+$/.test(k)) fail(`headers : nom d'en-tête invalide « ${k} »`);
+  }
 }

@@ -59,12 +59,24 @@ export interface LuxConfig {
      *  activées sur la zone), "none". Défaut : selon la cible de déploiement. */
     loader?: "lux" | "vercel" | "cloudflare" | "none";
   };
+  /** Redirections, ex. { from: "/ancien-blog/:slug", to: "/blog/:slug", permanent: true }.
+   *  « :nom » reprend un morceau d'adresse, « * » le reste. */
+  redirects?: Redirect[];
+  /** En-têtes ajoutés aux réponses, ex. { path: "/api/*", headers: { "Access-Control-Allow-Origin": "*" } } */
+  headers?: { path: string; headers: Record<string, string> }[];
   build?: {
     /** Navigateurs visés par le JS des îlots */
     browsers?: string[];
     /** Cartes de sources en production (débogage). Défaut : false */
     sourcemap?: boolean;
   };
+}
+
+export interface Redirect {
+  from: string;
+  to: string;
+  /** 308 (définitive, mémorisée par Google) au lieu de 307 */
+  permanent?: boolean;
 }
 
 /** Réglages complets, après fusion (utilisés par le framework). */
@@ -87,6 +99,8 @@ export interface ResolvedConfig {
   performance: { prefetch: "prerender" | "prefetch" | "off"; inlineCss: number; pageCacheSize: number };
   images: { widths: number[]; formats: ("avif" | "webp")[]; quality: number; loader?: "lux" | "vercel" | "cloudflare" | "none" };
   build: { browsers: string[]; sourcemap: boolean };
+  redirects: Redirect[];
+  headers: { path: string; headers: Record<string, string> }[];
 }
 
 /** Aide à l'autocomplétion dans lux.config.ts : export default defineConfig({ … }) */

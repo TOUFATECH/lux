@@ -36,6 +36,22 @@
     "./build": {
       "types": "./src/build/build.ts",
       "default": "./dist/build/build.js"
+    },
+    "./cookies": {
+      "types": "./src/tools/cookies.ts",
+      "default": "./dist/tools/cookies.js"
+    },
+    "./auth": {
+      "types": "./src/tools/auth.ts",
+      "default": "./dist/tools/auth.js"
+    },
+    "./files": {
+      "types": "./src/tools/files.ts",
+      "default": "./dist/tools/files.js"
+    },
+    "./cache": {
+      "types": "./src/tools/cache.ts",
+      "default": "./dist/tools/cache.js"
     }
   },
   "files": [
@@ -59,7 +75,7 @@
     "test": "npm run build && node --test \"test/**/*.test.mjs\"",
     "test:unit": "npm run build && node --test \"test/unit/*.test.mjs\"",
     "test:security": "npm run build && node --test \"test/security/*.test.mjs\"",
-    "test:browsers": "python3 test/browsers/navigateur.py && python3 test/browsers/boutique.py",
+    "test:browsers": "python3 test/browsers/navigateur.py && python3 test/browsers/boutique.py && python3 test/browsers/ilots.py",
     "dev": "npm run build && node bin/lux.js dev test/fixtures/demo",
     "check": "node bin/lux.js check test/fixtures/demo",
     "audit": "npm audit --omit=dev --audit-level=high",
@@ -72,6 +88,8 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "less": "^4.9.1",
+    "sass": "^1.108.2",
     "ts-blank-space": "^0.10.1",
     "typescript": "^7.0.2"
   },
