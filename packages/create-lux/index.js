@@ -138,7 +138,8 @@ const DOCKER = {
 }[pm];
 
 // Version de LUX : celle publiée avec ce create-lux (ou un paquet local pour les tests : LUX_PACKAGE=/chemin/lux.tgz).
-const versionLux = process.env.LUX_PACKAGE ? `file:${resolve(process.env.LUX_PACKAGE)}` : PKG.luxVersion;
+// Chemin avec « / » : sous Windows, les « \\ » casseraient le package.json.
+const versionLux = process.env.LUX_PACKAGE ? `file:${resolve(process.env.LUX_PACKAGE).split("\\").join("/")}` : PKG.luxVersion;
 const devDeps = langage === "ts" ? PKG.typescriptDeps : {};
 const VARIABLES = {
   nom,
@@ -158,7 +159,10 @@ const TEXTE = /\.(tsx?|jsx?|css|json|md|ya?ml|example)$|^(Dockerfile|\.gitignore
     if (statSync(f).isDirectory()) remplacer(f);
     else if (TEXTE.test(n)) {
       const s = readFileSync(f, "utf8");
-      const t = s.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in VARIABLES ? VARIABLES[k] : m));
+      // Dans un fichier JSON, les valeurs texte sont échappées (guillemets, « \\ »…).
+      const json = n.endsWith(".json");
+      const t = s.replace(/\{\{(\w+)\}\}/g, (m, k) =>
+        !(k in VARIABLES) ? m : json && k !== "dev_deps" ? JSON.stringify(VARIABLES[k]).slice(1, -1) : VARIABLES[k]);
       if (t !== s) writeFileSync(f, t);
     }
   }
