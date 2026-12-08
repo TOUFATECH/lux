@@ -66,6 +66,9 @@ for (const langage of ["ts", "js"]) {
       assert.equal(r.status, 200);
       const html = await r.text();
       assert.match(html, /Mon Projet/);
+      assert.match(html, /<img src="\/lux\.svg" alt="Logo LUX"/);
+      assert.match(html, /Bienvenue sur LUX/);
+      assert.equal((await fetch(base + "/lux.svg")).status, 200);
       // Projet propre : aucun contenu de démonstration
       assert.doesNotMatch(html, /panier|compteur|boutique/i);
       for (const d of ["components", "lib", "public"]) assert.ok(existsSync(join(dir, d)), d);
