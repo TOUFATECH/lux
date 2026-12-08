@@ -11,6 +11,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ResolvedConfig } from "../config/types.js";
 import { setImageRuntime } from "../render/image.js";
@@ -113,8 +114,11 @@ export class ImageService {
     if (inFlight) return inFlight;
 
     const job = this.slot(async () => {
+      // Fichier lu en mémoire puis refermé : passé par son chemin, la bibliothèque
+      // d'images le garde ouvert et Windows refuse ensuite de le remplacer ou supprimer.
+      const input = await readFile(file);
       // GIF : toutes les images de l'animation (limite de pixels appliquée à l'ensemble).
-      let img = sharp(file, { limitInputPixels: MAX_PIXELS, failOn: "error", animated: ANIMATED.test(file) })
+      let img = sharp(input, { limitInputPixels: MAX_PIXELS, failOn: "error", animated: ANIMATED.test(file) })
         .rotate() // respecte l'orientation des photos de téléphone
         .resize({ width: w, withoutEnlargement: true });
       if (f === "avif") img = img.avif({ quality: Math.max(30, quality - 20), effort: 2 });

@@ -6,8 +6,16 @@ main { max-width: 960px; margin: 0 auto; padding: 2rem 1.25rem; }
 :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
 
 /* Page de bienvenue (à supprimer quand vous remplacez app/page.tsx) */
-.bienvenue { min-height: 80vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0.75rem; }
+.bienvenue { min-height: calc(100vh - 4rem); min-height: calc(100dvh - 4rem); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0.75rem; }
 .bienvenue h1 { margin: 0.5rem 0 0; font-size: clamp(2rem, 6vw, 3rem); }
 .bienvenue p { margin: 0; font-size: 1.2rem; max-width: 32ch; }
 .bienvenue .aide { margin-top: 1rem; font-size: 0.95rem; opacity: 0.7; }
 code { background: color-mix(in srgb, currentColor 10%, transparent); padding: 0.1rem 0.35rem; border-radius: 0.3rem; }
+/* Écran bas (téléphone couché) : logo plus petit pour tout voir sans défiler */
+@media (max-height: 520px) {
+  main:has(.bienvenue) { padding-block: 1rem; }
+  .bienvenue { min-height: calc(100dvh - 2rem); gap: 0.4rem; }
+  .bienvenue img { width: 64px; height: 64px; }
+  .bienvenue h1 { font-size: 1.8rem; margin: 0; }
+  .bienvenue .aide { margin-top: 0.25rem; }
+}

@@ -26,7 +26,14 @@ export function project(t, files = {}, from = DEMO, { inside = false } = {}) {
     mkdirSync(join(dir, f, ".."), { recursive: true });
     writeFileSync(join(dir, f), content);
   }
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  // Nettoyage tolérant : sous Windows, un fichier encore ouvert ne doit pas faire échouer le test.
+  t.after(() => {
+    try {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    } catch (e) {
+      console.warn(`Dossier de test non supprimé (${e.code}) : ${dir}`);
+    }
+  });
   return dir;
 }
 
@@ -36,7 +43,11 @@ export async function serve(t, dir, userConfig = {}) {
   await build({ root: dir, config });
   const lux = createLuxServer({ root: dir, config });
   await new Promise((ok) => lux.server.listen(0, ok));
-  t.after(() => lux.server.close());
+  // Ferme aussi les connexions gardées ouvertes (keep-alive), sinon le test ne se termine jamais.
+  t.after(() => {
+    lux.server.closeAllConnections();
+    lux.server.close();
+  });
   const port = lux.server.address().port;
   return { base: `http://localhost:${port}`, port };
 }
