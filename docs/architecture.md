@@ -93,9 +93,10 @@ Tout est produit dans `.lux-next/`, puis remplace `.lux/` d'un coup : une erreur
 test/
 ├── helpers.mjs        outils partagés (copie de la démo, serveur de test)
 ├── unit/              une brique isolée (signaux, rendu, routeur, réglages)
-├── integration/       serveur, build, images, requête, boutique de bout en bout
+├── integration/       serveur, build, images, requête, achat de bout en bout
+├── fixtures/          sites de test internes (démo, boutique) : jamais installés
 ├── security/          attaques réelles (XSS, Host, secrets, bannissement…)
-└── browsers/          vrais navigateurs (Chrome, Firefox, Safari/WebKit) : démo et boutique
+└── browsers/          vrais navigateurs (Chrome, Firefox, Safari/WebKit)
 ```
 
 ```bash
@@ -109,7 +110,7 @@ npm run test:browsers  # navigateurs (serveur de démo lancé)
 
 ```
 packages/create-lux/   npm create @toufatech/lux : crée un projet (sans dépendance)
-templates/             modèles de projet : commun (Docker, .env…), vide, vitrine (+ boutique = examples/boutique)
+templates/             projet de départ : commun (Docker, .env…) + base (accueil, 404)
 scripts/templates.mjs  prépare les modèles TS et JS (types effacés, commentaires gardés)
 install/               install.sh (macOS, Linux) et install.ps1 (Windows)
 ```

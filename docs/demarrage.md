@@ -10,11 +10,11 @@ npm run dev            # http://localhost:3000
 
 Il faut Node.js **22 ou plus récent** (26 LTS conseillé). Détails par système et Docker : [installation.md](installation.md).
 
-## Lancer la démo de ce dépôt
+## Travailler sur LUX lui-même (ce dépôt)
 
 ```bash
 npm install
-npm run dev            # compile LUX puis lance examples/demo sur http://localhost:3000
+npm run dev            # compile LUX puis lance test/fixtures/demo sur http://localhost:3000
 ```
 
 ## Commandes

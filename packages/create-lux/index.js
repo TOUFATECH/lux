@@ -2,13 +2,13 @@
 // create-lux : crée un projet LUX prêt à l'emploi (comme create-next-app).
 //   npm create @toufatech/lux@latest mon-site
 //   pnpm create @toufatech/lux mon-site · yarn create @toufatech/lux mon-site · bun create @toufatech/lux mon-site
-// Options : --template vide|vitrine|boutique  --ts|--js  --pm npm|pnpm|yarn|bun
+// Options : --ts|--js  --pm npm|pnpm|yarn|bun
 //           --no-install  --no-git  --yes (aucune question)
 // Aucune dépendance : seulement Node.js.
 
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { cpSync, existsSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { stdin, stdout } from "node:process";
 import { createInterface } from "node:readline/promises";
@@ -18,11 +18,6 @@ const ICI = dirname(fileURLToPath(import.meta.url));
 const PKG = JSON.parse(readFileSync(join(ICI, "package.json"), "utf8"));
 const NODE_MIN = 22;
 const NODE_CONSEILLE = 26;
-const MODELES = {
-  vide: "Vide — une page et un composant, pour partir de zéro",
-  vitrine: "Vitrine — accueil, services, contact protégé, mentions légales",
-  boutique: "Boutique — catalogue, panier, commande, paiement Stripe",
-};
 const GESTIONNAIRES = ["npm", "pnpm", "yarn", "bun"];
 
 // Couleurs (désactivées si la sortie n'est pas un terminal ou si NO_COLOR est défini).
@@ -57,7 +52,6 @@ if (a("--help") || a("-h")) {
 
   npm create @toufatech/lux@latest [dossier] [options]
 
-  --template vide|vitrine|boutique   modèle de départ (défaut : vide)
   --ts | --js                        TypeScript (défaut) ou JavaScript
   --pm npm|pnpm|yarn|bun             gestionnaire de paquets (défaut : celui qui lance la commande)
   --no-install                       ne pas installer les dépendances
@@ -66,9 +60,8 @@ if (a("--help") || a("-h")) {
 `);
   process.exit(0);
 }
-const VALEURS = new Set(["--template", "--pm"]);
+const VALEURS = new Set(["--pm"]);
 let dossier = args.find((x, i) => !x.startsWith("-") && !VALEURS.has(args[i - 1] ?? ""));
-let modele = opt("--template");
 let langage = a("--js") ? "js" : a("--ts") ? "ts" : undefined;
 const auto = a("--yes") || a("-y") || !stdin.isTTY;
 
@@ -76,29 +69,21 @@ const auto = a("--yes") || a("-y") || !stdin.isTTY;
 const agent = (process.env.npm_config_user_agent ?? "").split("/")[0];
 const pm = opt("--pm") ?? (GESTIONNAIRES.includes(agent) ? agent : "npm");
 if (!GESTIONNAIRES.includes(pm)) stop(`Gestionnaire inconnu « ${pm} » (npm, pnpm, yarn, bun)`);
-if (modele && !MODELES[modele]) stop(`Modèle inconnu « ${modele} » (${Object.keys(MODELES).join(", ")})`);
 
 console.log(`\n  ${violet(gras("LUX"))} ${gris("— nouveau projet")}\n`);
 
 // ---------- 3. Questions (si besoin) ----------
-if (!auto && (!dossier || !modele || !langage)) {
+if (!auto && (!dossier || !langage)) {
   const rl = createInterface({ input: stdin, output: stdout });
   const question = async (q, defaut) => (await rl.question(`  ${q} ${gris(`(${defaut})`)} `)).trim() || defaut;
   try {
     if (!dossier) dossier = await question("Nom du projet ?", "mon-site");
-    if (!modele) {
-      const noms = Object.keys(MODELES);
-      noms.forEach((n, i) => console.log(`    ${i + 1}. ${MODELES[n]}`));
-      const r = await question("Modèle ? 1, 2 ou 3", "1");
-      modele = noms[Number(r) - 1] ?? (MODELES[r] ? r : "vide");
-    }
     if (!langage) langage = (await question("TypeScript ? o/n", "o")).toLowerCase().startsWith("n") ? "js" : "ts";
   } finally {
     rl.close();
   }
 }
 dossier ??= "mon-site";
-modele ??= "vide";
 langage ??= "ts";
 
 // ---------- 4. Dossier cible ----------
@@ -116,9 +101,11 @@ if (existsSync(cible)) {
 }
 
 // ---------- 5. Copie du modèle ----------
-const source = join(ICI, "templates", modele, langage);
-if (!existsSync(source)) stop(`Modèle introuvable : ${modele}/${langage}`);
+const source = join(ICI, "templates", "base", langage);
+if (!existsSync(source)) stop(`Fichiers du projet introuvables (${langage}) : réinstalle create-lux.`);
 cpSync(source, cible, { recursive: true });
+// Dossiers prêts à remplir : composants, logique (lib), fichiers publics.
+for (const d of ["components", "lib", "public"]) mkdirSync(join(cible, d), { recursive: true });
 // npm retire les fichiers « . » des paquets publiés : ils sont stockés sans le point.
 for (const [de, vers] of [["gitignore", ".gitignore"], ["dockerignore", ".dockerignore"], ["env.example", ".env.example"]]) {
   if (existsSync(join(cible, de))) renameSync(join(cible, de), join(cible, vers));
@@ -186,7 +173,7 @@ if (pm === "pnpm") {
 const exemple = readFileSync(join(cible, ".env.example"), "utf8");
 writeFileSync(join(cible, ".env"), exemple.replace(/^LUX_SECRET=.*$/m, `LUX_SECRET=${randomBytes(32).toString("hex")}`), { mode: 0o600 });
 
-console.log(`  ${vert("✓")} Projet créé : ${gras(relative(process.cwd(), cible) || ".")} ${gris(`(${modele}, ${langage === "ts" ? "TypeScript" : "JavaScript"}, ${pm})`)}`);
+console.log(`  ${vert("✓")} Projet créé : ${gras(relative(process.cwd(), cible) || ".")} ${gris(`(${langage === "ts" ? "TypeScript" : "JavaScript"}, ${pm})`)}`);
 
 // ---------- 6. Installation des dépendances ----------
 const lancer = (cmd, cmdArgs, opts = {}) =>

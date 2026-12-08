@@ -8,7 +8,7 @@
 
 import * as esbuild from "esbuild";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { realpathSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { brotliCompressSync, constants as zlib, gzipSync } from "node:zlib";
 import { resolveConfig, type ResolvedConfig } from "../config/config.js";
@@ -30,7 +30,9 @@ const IGNORED_DIRS = new Set(["node_modules", "public", "dist"]);
 
 /** Compile l'appli. Si la compilation échoue, l'ancienne version reste en ligne. */
 export async function build({ root, dev = false, config }: BuildOptions): Promise<Manifest> {
-  root = resolve(root);
+  // Chemin réel : sur macOS, /var est un raccourci vers /private/var. Sans ça, les
+  // contrôles « ce fichier est-il dans le projet ? » échouent et les garde-fous sautent.
+  root = existsSync(resolve(root)) ? realpathSync(resolve(root)) : resolve(root);
   const cfg = config ?? resolveConfig();
   if (!existsSync(join(root, "app"))) throw new Error(`LUX : dossier app/ introuvable dans ${root}`);
   const next = join(root, OUT.next);

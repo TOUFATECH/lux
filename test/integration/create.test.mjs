@@ -1,4 +1,4 @@
-// create-lux : chaque modèle, en TypeScript et en JavaScript, doit donner un projet qui compile et répond.
+// create-lux : le projet de départ, en TypeScript et en JavaScript, doit compiler et répondre.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
@@ -29,10 +29,10 @@ function creer(t, ...options) {
   return join(parent, "Mon Projet");
 }
 
-for (const modele of ["vide", "vitrine", "boutique"]) {
-  for (const langage of ["ts", "js"]) {
-    test(`create-lux ${modele} en ${langage} : fichiers, secrets, compilation, réponse`, async (t) => {
-      const dir = creer(t, "--template", modele, `--${langage}`);
+for (const langage of ["ts", "js"]) {
+  {
+    test(`create-lux en ${langage} : fichiers, secrets, compilation, réponse`, async (t) => {
+      const dir = creer(t, `--${langage}`);
       const liste = fichiers(dir);
 
       // Fichiers « point » restaurés, aucun espace réservé oublié
@@ -65,21 +65,21 @@ for (const modele of ["vide", "vitrine", "boutique"]) {
       const r = await fetch(base + "/");
       assert.equal(r.status, 200);
       const html = await r.text();
-      if (modele !== "boutique") assert.match(html, /Mon Projet/);
+      assert.match(html, /Mon Projet/);
+      // Projet propre : aucun contenu de démonstration
+      assert.doesNotMatch(html, /panier|compteur|boutique/i);
+      for (const d of ["components", "lib", "public"]) assert.ok(existsSync(join(dir, d)), d);
       assert.equal(await (await fetch(base + "/_lux/health")).text(), "ok");
     });
   }
 }
 
-test("create-lux : dossier non vide refusé, modèle inconnu refusé", (t) => {
+test("create-lux : dossier non vide refusé", (t) => {
   const dir = creer(t);
   const parent = join(dir, "..");
   const r = spawnSync(process.execPath, [CREATE, "Mon Projet", "--yes", "--no-install"], { cwd: parent, encoding: "utf8" });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /n'est pas vide/);
-  const r2 = spawnSync(process.execPath, [CREATE, "autre", "--template", "blog", "--yes"], { cwd: parent, encoding: "utf8" });
-  assert.equal(r2.status, 1);
-  assert.match(r2.stderr, /Modèle inconnu/);
 });
 
 test("create-lux : Dockerfile adapté au gestionnaire de paquets", (t) => {

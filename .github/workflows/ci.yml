@@ -62,7 +62,7 @@ jobs:
           export LUX_PACKAGE=$(ls "$RUNNER_TEMP"/pk/toufatech-lux-*.tgz)
           CREATE=$(ls "$RUNNER_TEMP"/pk/toufatech-create-lux-*.tgz)
           cd "$RUNNER_TEMP"
-          npm exec --yes --package="$CREATE" -- create-lux essai --template vitrine --ts --yes --no-git
+          npm exec --yes --package="$CREATE" -- create-lux essai --ts --yes --no-git
           cd essai
           npx lux doctor || true
           npm run build

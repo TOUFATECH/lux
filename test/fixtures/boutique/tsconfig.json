@@ -15,20 +15,20 @@
     "jsxImportSource": "@toufatech/lux",
     "paths": {
       "@toufatech/lux": [
-        "../../src/index.ts"
+        "../../../src/index.ts"
       ],
       "@toufatech/lux/jsx-runtime": [
-        "../../src/core/jsx-runtime.ts"
+        "../../../src/core/jsx-runtime.ts"
       ],
       "@toufatech/lux/jsx-dev-runtime": [
-        "../../src/core/jsx-runtime.ts"
+        "../../../src/core/jsx-runtime.ts"
       ]
     },
     "types": [
       "node"
     ],
     "typeRoots": [
-      "../../node_modules/@types"
+      "../../../node_modules/@types"
     ]
   },
   "include": [

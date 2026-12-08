@@ -13,7 +13,7 @@ Le test couvre : compteur, formulaire vers l'API, action sans JavaScript, honeyp
 
 ```bash
 # Sur ton PC, avec le serveur d'exemple lancé :
-npm run build && node bin/lux.js dev examples/demo --port 3456
+npm run build && node bin/lux.js dev test/fixtures/demo --port 3456
 pip install playwright && python3 -m playwright install
 python3 test/browsers/navigateur.py                 # Chrome + Firefox + Safari (WebKit)
 xvfb-run -a python3 test/browsers/webkit.py         # Linux : WebKitGTK via Selenium

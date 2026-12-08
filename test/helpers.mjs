@@ -8,8 +8,8 @@ import { resolveConfig } from "../dist/config/config.js";
 import { createLuxServer } from "../dist/server/server.js";
 
 /** Appli de démonstration utilisée comme base de test. */
-export const DEMO = join(import.meta.dirname, "../examples/demo");
-export const BOUTIQUE = join(import.meta.dirname, "../examples/boutique");
+export const DEMO = join(import.meta.dirname, "fixtures/demo");
+export const BOUTIQUE = join(import.meta.dirname, "fixtures/boutique");
 export const CLI = join(import.meta.dirname, "../bin/lux.js");
 
 /** Contexte de rendu minimal. */

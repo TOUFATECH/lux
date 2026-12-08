@@ -1,5 +1,5 @@
-# Parcours d'achat de examples/boutique dans un vrai navigateur (Chrome via Playwright).
-# Serveur : node bin/lux.js build examples/boutique && node bin/lux.js start examples/boutique --port 3460
+# Parcours d'achat de test/fixtures/boutique dans un vrai navigateur (Chrome via Playwright).
+# Serveur : node bin/lux.js build test/fixtures/boutique && node bin/lux.js start test/fixtures/boutique --port 3460
 import sys, time
 from playwright.sync_api import sync_playwright
 

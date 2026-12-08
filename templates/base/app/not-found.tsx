@@ -1,4 +1,4 @@
-// Page affichée pour une adresse inconnue (erreur 404).
+// Page affichée quand une adresse n'existe pas (erreur 404).
 export const metadata = { title: "Page introuvable" };
 
 export default function Introuvable() {

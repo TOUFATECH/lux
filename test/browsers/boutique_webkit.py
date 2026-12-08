@@ -1,4 +1,4 @@
-# Parcours d'achat de examples/boutique dans WebKit (moteur de Safari), via Selenium.
+# Parcours d'achat de test/fixtures/boutique dans WebKit (moteur de Safari), via Selenium.
 # xvfb-run -a python3 test/browsers/boutique_webkit.py   (serveur boutique sur le port 3460)
 import time
 from selenium import webdriver

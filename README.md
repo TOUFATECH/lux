@@ -49,7 +49,7 @@ export default async function Page() {
 |---|---|
 | [Installer](docs/installation.md) | Windows, macOS, Linux, Docker, `create-lux`, `lux doctor` |
 | [Démarrer](docs/demarrage.md) | Commandes, rangement d'un projet |
-| [Où ranger ses fichiers](docs/ou-ranger.md) | Pages, onglets, cookies, exemple de boutique en ligne |
+| [Où ranger ses fichiers](docs/ou-ranger.md) | Pages, onglets, cookies, organisation d'une boutique en ligne |
 | [Routage](docs/routage.md) | Pages, layouts, URL dynamiques, actions, routes API |
 | [Composants](docs/composants.md) | Îlots, signaux, `lux-load`, `<Image>`, JS ou TS |
 | [Réglages](docs/reglages.md) | `lux.config.ts`, `.env`, variables d'environnement |
@@ -65,10 +65,8 @@ export default async function Page() {
 lux/
 ├── src/             le framework (core, config, router, render, server, security, build, cli, client)
 ├── bin/lux.js       la commande « lux »
-├── examples/demo/       appli de démonstration
-├── examples/boutique/   boutique en ligne complète (panier, commande, Stripe)
 ├── packages/create-lux/ npm create @toufatech/lux (création de projet)
-├── templates/       modèles de projet (vide, vitrine, Docker, .env…)
+├── templates/       projet de départ (accueil, 404, Docker, .env…)
 ├── install/         install.sh (macOS, Linux), install.ps1 (Windows)
 ├── test/            unit, integration, security, browsers, platforms
 ├── bench/           comparatif avec Next.js, Nuxt, Vue

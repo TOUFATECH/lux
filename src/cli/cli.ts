@@ -17,7 +17,7 @@ import type { ResolvedConfig } from "../config/config.js";
 import { checkProject, printFindings } from "../security/check.js";
 import { createLuxServer } from "../server/server.js";
 import { doctor, NODE_MIN, aideNode } from "./doctor.js";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 
 // Version de LUX (lue dans son package.json).
 const VERSION: string = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version;
@@ -38,7 +38,7 @@ const flag = (name: string) => {
 };
 const VALUED = new Set(["--port", "--target"]);
 const dirArg = args.slice(1).find((a, i, all) => !a.startsWith("--") && !VALUED.has(all[i - 1] ?? ""));
-const root = resolve(dirArg ?? ".");
+const root = existsSync(resolve(dirArg ?? ".")) ? realpathSync(resolve(dirArg ?? ".")) : resolve(dirArg ?? "."); // chemin réel (macOS)
 
 const HELP = `
   LUX ${VERSION} — framework web de TOUFATECH

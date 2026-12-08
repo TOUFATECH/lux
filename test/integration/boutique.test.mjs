@@ -1,4 +1,4 @@
-// Parcours d'achat complet sur examples/boutique (build de production) :
+// Parcours d'achat complet sur test/fixtures/boutique (build de production) :
 // vitrine → fiche → panier (cookie du développeur) → livraison → paiement → confirmation.
 import { test } from "node:test";
 import assert from "node:assert/strict";

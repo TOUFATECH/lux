@@ -33,7 +33,7 @@ yarn create @toufatech/lux mon-site
 bun create @toufatech/lux mon-site
 ```
 
-Trois questions : nom, modèle, TypeScript ou JavaScript. Puis :
+Deux questions : le nom du projet, puis TypeScript ou JavaScript. Puis :
 
 ```bash
 cd mon-site
@@ -43,25 +43,21 @@ npm run dev          # http://localhost:3000
 Sans questions (scripts, CI) :
 
 ```bash
-npm create @toufatech/lux@latest mon-site -- --template vitrine --ts --yes
+npm create @toufatech/lux@latest mon-site -- --ts --yes
 ```
 
 | Option | Rôle |
 |---|---|
-| `--template vide\|vitrine\|boutique` | Modèle de départ |
 | `--ts` / `--js` | TypeScript (défaut) ou JavaScript |
 | `--pm npm\|pnpm\|yarn\|bun` | Gestionnaire (défaut : celui qui lance la commande) |
 | `--no-install` | Ne pas installer les dépendances |
 | `--no-git` | Ne pas créer de dépôt Git |
 | `--yes` | Aucune question |
 
-### Les modèles
+### Un projet propre, prêt pour tout
 
-| Modèle | Contenu |
-|---|---|
-| **vide** | Une page, un composant interactif, la page 404 |
-| **vitrine** | Accueil, services, contact protégé contre les robots, mentions légales — 0 Ko de JavaScript |
-| **boutique** | Catalogue, fiches produit, panier, livraison, paiement Stripe (mode démo sans clé), pages légales |
+Pas de démonstration à effacer : une page d'accueil, une page 404 et des dossiers vides prêts à remplir.
+Le même départ sert pour une boutique, un site vitrine, un site de vidéos, une application…
 
 ### Ce que contient un projet créé
 
@@ -155,11 +151,10 @@ npx lux dev
 
 | Test | Résultat |
 |---|---|
-| 3 modèles × TypeScript et JavaScript (tests automatiques) | ✓ créés, compilés, en ligne |
+| Projet de départ en TypeScript et JavaScript (tests automatiques) | ✓ créé, compilé, en ligne |
 | npm, pnpm 10 et 12, yarn, bun | ✓ installation, build, démarrage |
 | Vérification des types des projets TypeScript créés | ✓ |
-| Boutique créée : achat complet dans Chrome (mobile + ordi) et Safari (WebKit) | ✓ |
-| Vitrine créée : formulaire de contact (erreur puis envoi) dans Chrome | ✓ |
+| Tests automatiques sur GitHub : Linux, Windows, macOS | ✓ |
 | Script `install.sh` (Linux) : avec Node, et sans Node (message clair) | ✓ |
 | Étapes du Dockerfile reproduites hors Docker, utilisateur sans droits | ✓ |
 | **Pas testé** : `docker build` réel (Docker Hub bloqué ici), `install.ps1` (pas de PowerShell ici), Windows et macOS réels, publication npm | À faire sur ton PC |

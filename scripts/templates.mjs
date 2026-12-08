@@ -1,6 +1,6 @@
 // Prépare les modèles de projet de create-lux, en TypeScript ET en JavaScript.
 //   templates/commun   → fichiers communs (package.json, Dockerfile, .env.example…)
-//   templates/vide, templates/vitrine, examples/boutique (+ templates/boutique) → pages
+//   templates/base     → le projet de départ (une page d'accueil, une page 404)
 // La version JavaScript est tirée de la version TypeScript : les types sont effacés
 // (ts-blank-space), les commentaires et la mise en page sont gardés.
 // Sortie : packages/create-lux/templates/<modèle>/<ts|js>/
@@ -8,7 +8,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "packages", "create-lux", "templates");
@@ -17,12 +17,11 @@ const OUT = join(ROOT, "packages", "create-lux", "templates");
 const req = createRequire(join(ROOT, "package.json"));
 const tsbsPath = req.resolve("ts-blank-space");
 const ts = createRequire(tsbsPath)("typescript");
-const { blankSourceFile } = await import(tsbsPath);
+// Windows : import() attend une adresse file://, pas un chemin C:\…
+const { blankSourceFile } = await import(pathToFileURL(tsbsPath).href);
 
 const MODELES = {
-  vide: [join(ROOT, "templates", "vide")],
-  vitrine: [join(ROOT, "templates", "vitrine")],
-  boutique: [join(ROOT, "examples", "boutique"), join(ROOT, "templates", "boutique")],
+  base: [join(ROOT, "templates", "base")],
 };
 // Jamais copiés depuis les exemples (compilation, cache, secrets, réglages propres au dépôt).
 const EXCLUS = new Set([".lux", ".lux-next", ".lux-old", ".lux-cache", "node_modules", ".env", ".gitignore", ".env.example", "README.md", "tsconfig.json"]);
@@ -92,4 +91,4 @@ for (const [nom, sources] of Object.entries(MODELES)) {
   }, null, 2) + "\n");
   console.log(`  ✓ ${nom} : ${liste(ts_).length} fichiers (ts), ${liste(js_).length} (js)`);
 }
-if (!existsSync(join(OUT, "vide", "js", "app", "page.jsx"))) throw new Error("modèle JS incomplet");
+if (!existsSync(join(OUT, "base", "js", "app", "page.jsx"))) throw new Error("modèle JS incomplet");

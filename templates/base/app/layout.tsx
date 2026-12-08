@@ -1,10 +1,11 @@
-// Layout racine : enveloppe toutes les pages. LUX fournit <html>, <head> et <body>.
+// Mise en page commune à toutes les pages (en-tête, menu, pied de page…).
+// LUX ajoute lui-même <html>, <head> et <body>.
 import type { LayoutProps, Metadata } from "@toufatech/lux";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: { template: "%s | {{titre}}", default: "{{titre}}" },
-  description: "Site créé avec LUX.",
+  description: "",
   icon: "/favicon.svg",
 };
 

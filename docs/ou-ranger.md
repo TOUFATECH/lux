@@ -54,7 +54,7 @@ LUX n'en dépose et n'en gère **aucun** : c'est ton code qui s'en occupe.
 
 ## Exemple complet : une boutique en ligne
 
-Voir [`examples/boutique`](../examples/boutique) (testée de bout en bout).
+Organisation conseillée (c'est aussi celle de la boutique de test de LUX, vérifiée de bout en bout) :
 
 ```
 boutique/

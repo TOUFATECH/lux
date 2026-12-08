@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 0.4.1 — projet de départ propre, Windows et macOS
+
+- `create-lux` crée un projet propre (accueil, 404, dossiers prêts), sans démonstration : il sert pour tout type de site.
+- Démo et boutique déplacées en sites de test internes (`test/fixtures`), jamais installés.
+- macOS : les garde-fous (secrets, fichiers serveur) et les îlots ne marchaient pas dans un dossier atteint par un raccourci (/var → /private/var). Corrigé.
+- Windows : préparation des modèles corrigée (chemins C:\ passés à import()).
+- Tests automatiques GitHub : Linux, Windows, macOS ; publication npm à chaque version.
+
 ## 0.4.0 — installation et déploiement
 
 **Installer**

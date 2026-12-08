@@ -8,7 +8,7 @@
 //   2. /_lux/reload (dev), /_lux/image, /_lux/… (fichiers compilés), public/…
 //   3. cœur (app.handle) → SEO, routes API, pages, actions, 404
 
-import { existsSync, readFileSync } from "node:fs";
+import { realpathSync, existsSync, readFileSync } from "node:fs";
 import { createServer as createHttpServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -41,7 +41,7 @@ export interface LuxServer {
 }
 
 export function createLuxServer({ root, dev = false, config }: LuxServerOptions): LuxServer {
-  root = resolve(root);
+  root = existsSync(resolve(root)) ? realpathSync(resolve(root)) : resolve(root); // chemin réel (macOS : /var → /private/var)
   const cfg = config ?? resolveConfig();
   const outDir = join(root, OUT.live);
   const manifestPath = join(outDir, "manifest.json");
