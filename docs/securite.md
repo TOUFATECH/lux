@@ -44,7 +44,19 @@ Il affiche aussi des alertes, sans bloquer le build, pour :
 
 Au rendu, il prévient aussi quand une prop d'îlot s'appelle `password`, `token`, `secret`… : elle partirait dans le HTML public.
 
-**Cookies** : LUX n'en dépose **aucun** (l'anti-spam passe par des champs cachés). Le développeur gère ses propres cookies dans son code ; conseils : `HttpOnly; Secure; SameSite=Lax; Path=/`, et jamais de donnée sensible en clair dans un cookie.
+**Cookies** : LUX n'en dépose **aucun** de lui-même (l'anti-spam passe par des champs cachés). Les outils facultatifs `@toufatech/lux/cookies` posent vos cookies avec `HttpOnly; Secure; SameSite=Lax` par défaut, et savent les signer ou les chiffrer ([Cookies et connexion](connexion.md)).
+
+**Comptes** : mots de passe en scrypt (paramètres OWASP) avec sel, comparaison en temps constant ; sessions en cookie chiffré AES-256-GCM (illisibles et infalsifiables) ; adresse de retour après connexion protégée contre les redirections vers un autre site.
+
+**Middleware sans contournement** : `app/middleware.ts` s'exécute avant chaque page, action et route API, et son `matcher` est comparé à l'adresse normalisée. Testé contre `//admin`, `/%61dmin`, `/admin/./`, `/x/../admin`. (Next.js a corrigé plusieurs failles de contournement de son middleware en 2025-2026.)
+
+**Fichiers envoyés** : vrai type lu dans le contenu (un faux JPEG contenant un script est refusé), texte contenant du HTML ou du SVG refusé, nom aléatoire pour l'enregistrement, taille limitée. Les téléchargements sont servis avec `nosniff` et une CSP en bac à sable.
+
+**SVG** : un SVG de `public/` ouvert directement est servi en bac à sable (son éventuel script ne s'exécute pas), sur Node, Vercel et Cloudflare.
+
+**Erreurs** : la page `error.tsx` ne reçoit en production qu'un message générique et une référence ; le détail reste dans les journaux du serveur.
+
+**Après un formulaire** : `redirect()` répond 303, le navigateur ne renvoie jamais le formulaire une deuxième fois.
 
 **Cache et données personnelles** : une page en cache qui lit la requête (cookies, en-têtes), ou dont le layout la lit, est signalée par LUX Check ; et si ça arrive quand même, LUX **n'enregistre pas** cette réponse en cache (en-tête `X-Lux-Cache: BYPASS`). Un client ne voit jamais la page d'un autre.
 

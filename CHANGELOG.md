@@ -1,5 +1,33 @@
 # Journal des versions
 
+## 0.5.0 — tout inclus : médias, comptes, fichiers, cache, styles
+
+Comparé à Next.js 16 et à la documentation Vue : ce qui manquait a été ajouté, les défauts trouvés corrigés.
+
+**Nouveau**
+- Cookies (`@toufatech/lux/cookies`) : réglages sûrs par défaut, cookies signés et chiffrés. LUX ne pose toujours aucun cookie de lui-même.
+- Comptes (`@toufatech/lux/auth`) : mots de passe scrypt, sessions chiffrées, `requireSession`, `safeReturnTo`.
+- Fichiers (`@toufatech/lux/files`) : vrai type lu dans le contenu, `readUpload`, `download`.
+- Cache : `export const cache = { ttl, stale, tags }`, `revalidateTag`, `revalidatePath`.
+- `app/middleware.ts` (adresse normalisée : impossible à contourner), `error.tsx` par dossier.
+- `redirects` et `headers` dans `lux.config.ts`.
+- `<Video>`, `<Audio>`, `<Pdf>` ; GIF animé → WebP animé ; lecture vidéo par morceaux (Range).
+- Îlots : `<For>` (liste à clés, le champ actif garde le focus), `<Show>`, `model` (liaison de formulaire).
+- Styles : Sass, LESS, PostCSS / Tailwind, CSS Modules ; images et polices dans le CSS ; `import logo from "./logo.png"`.
+- Développement : style remplacé sans recharger la page ; erreur de compilation affichée dans le navigateur.
+- `lux create` ; installation directe depuis GitHub (`npx github:TOUFATECH/lux create`).
+- Guide réécrit et réorganisé (Commencer, Essentiels, Approfondir, Bonnes pratiques, Référence, Comparatif).
+
+**Corrigé**
+- Après un formulaire, `redirect()` répond 303 : le navigateur ne renvoie plus le formulaire.
+- CSS non minifié en production.
+- SVG de `public/` servis en bac à sable (un script caché ne s'exécute plus).
+- `url(/…)` et les polices npm dans le CSS faisaient échouer la compilation.
+- Balise `<style>` vide sur les pages sans CSS.
+- macOS : garde-fous inactifs dans un dossier atteint par un raccourci ; Windows : chemins dans les projets créés.
+
+**Vérifié** : 54 tests (Linux, Windows, macOS sur GitHub), îlots dans Chrome, vitesse inchangée (≈ 7 000 req/s).
+
 ## 0.4.1 — projet de départ propre, Windows et macOS
 
 - `create-lux` crée un projet propre (accueil, 404, dossiers prêts), sans démonstration : il sert pour tout type de site.

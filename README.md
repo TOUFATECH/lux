@@ -5,6 +5,10 @@
 Framework full-stack sur le modèle de Next.js : routage par dossiers, rendu serveur, layouts, routes API, composants interactifs.
 **Plus léger, plus rapide, protégé par défaut.** JavaScript ou TypeScript, au choix.
 
+Inclus sans module à ajouter : formulaires anti-robot, cookies signés et chiffrés, comptes et sessions,
+envoi de fichiers vérifié, images, GIF, vidéo, son et PDF optimisés, cache par étiquettes,
+Sass / LESS / Tailwind, Docker, déploiement Vercel et Cloudflare.
+
 | | Next.js 16.5 | Nuxt 4.7 (Vue) | **LUX** |
 |---|---|---|---|
 | Build | 5,4 s | 8,0 s | **0,15 s** |
@@ -49,19 +53,17 @@ export default async function Page() {
 
 ## Documentation
 
-| Guide | Contenu |
-|---|---|
-| [Installer](docs/installation.md) | Windows, macOS, Linux, Docker, `create-lux`, `lux doctor` |
-| [Démarrer](docs/demarrage.md) | Commandes, rangement d'un projet |
-| [Où ranger ses fichiers](docs/ou-ranger.md) | Pages, onglets, cookies, organisation d'une boutique en ligne |
-| [Routage](docs/routage.md) | Pages, layouts, URL dynamiques, actions, routes API |
-| [Composants](docs/composants.md) | Îlots, signaux, `lux-load`, `<Image>`, JS ou TS |
-| [Réglages](docs/reglages.md) | `lux.config.ts`, `.env`, variables d'environnement |
-| [Sécurité](docs/securite.md) | LUX Shield, LUX Check, failles bloquées, tests |
-| [Déploiement](docs/deploiement.md) | Node, Docker, Cloudflare Workers, Vercel, site statique |
-| [Performance](docs/performance.md) | Mesures contre Next.js, Nuxt, Vue ; accélérations |
-| [Navigateurs](docs/navigateurs.md) | Compatibilité et tests Chrome / Safari / Firefox |
-| [Architecture](docs/architecture.md) | Organisation du code de LUX |
+Le guide complet, dans l'ordre : **[docs/README.md](docs/README.md)**.
+
+| Commencer | Les essentiels | Approfondir |
+|---|---|---|
+| [Introduction](docs/introduction.md) | [Pages et adresses](docs/pages.md) | [Cookies et connexion](docs/connexion.md) |
+| [Installer](docs/installation.md) | [Composants interactifs](docs/composants.md) | [Fichiers](docs/fichiers.md) |
+| [Votre premier projet](docs/premier-projet.md) | [Formulaires](docs/formulaires.md) | [Réglages](docs/reglages.md) |
+| [Comparatif](docs/comparatif.md) | [Routes API](docs/routes-api.md) | [Où ranger ses fichiers](docs/ou-ranger.md) |
+| [Référence complète](docs/reference.md) | [Styles](docs/styles.md) | [Sécurité](docs/securite.md) |
+| | [Images et médias](docs/medias.md) | [Performance](docs/performance.md) |
+| | [Données et cache](docs/donnees-et-cache.md) | [Déploiement](docs/deploiement.md) |
 
 ## Ce dépôt
 
@@ -80,8 +82,10 @@ lux/
 
 ## Feuille de route
 
-1. Rechargement à chaud du CSS et des îlots, écran d'erreur clair en développement
-2. Cache et limites partagés (Redis, Cloudflare KV) pour plusieurs serveurs
-3. Rendu en streaming, traductions (i18n), kit de composants, API de plugins
+1. Rendu en continu (streaming) avec `loading.tsx`
+2. Traductions (i18n) intégrées
+3. Cache et limites partagés entre serveurs (Redis, Cloudflare KV)
+4. Outils de développement dans le navigateur, adresses typées
+5. MDX, images de partage générées, kit de composants, API de plugins
 
 Licence MIT — TOUFATECH, Mayotte.

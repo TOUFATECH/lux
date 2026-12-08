@@ -50,8 +50,21 @@ export default defineConfig({
     browsers: ["es2020", "safari15", "firefox78", "chrome88", "edge88"],
     sourcemap: false,
   },
+  redirects: [
+    { from: "/ancien-blog/:slug", to: "/blog/:slug", permanent: true },  // 308, mémorisée par Google
+    { from: "/promo", to: "/produits?promo=1" },                          // 307, temporaire
+  ],
+  headers: [
+    { path: "/api/public/*", headers: { "Access-Control-Allow-Origin": "*" } },
+  ],
 });
 ```
+
+## Redirections et en-têtes
+
+- `:nom` reprend un morceau d'adresse, `*` tout le reste : `{ from: "/docs/*", to: "/guide/*" }`.
+- Les paramètres `?…` de l'adresse d'origine sont conservés (sauf si `to` en contient déjà).
+- Les adresses sont comparées **normalisées** (`//docs`, `/Docs`, `/x/../docs` comptent comme `/docs`).
 
 `defineConfig` donne l'autocomplétion. Une valeur incohérente (URL sans `https://`, port hors limites…) arrête LUX avec un message clair.
 
@@ -71,7 +84,7 @@ Copie `.env.example` en `.env` pour démarrer.
 
 | Variable | Remplace | Rôle |
 |---|---|---|
-| `LUX_SECRET` | — | Clé de signature des formulaires (32+ caractères). **Obligatoire en production** |
+| `LUX_SECRET` | — | Clé de signature des formulaires, cookies signés et sessions (32+ caractères). **Obligatoire en production** |
 | `LUX_SITE_URL` | `site.url` | Adresse publique |
 | `LUX_ALLOWED_HOSTS` | `site.allowedHosts` | Domaines acceptés, séparés par des virgules |
 | `PORT`, `HOST` | `server.port`, `server.host` | Écoute |
@@ -91,7 +104,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 ## Réglages par page
 
-Certains réglages se font directement dans une page ou une route : `cache`, `rateLimit`, `csp`, `cors`. Voir [routage.md](routage.md).
+Certains réglages se font directement dans une page ou une route : `cache`, `rateLimit`, `csp`, `cors`. Voir [Pages et adresses](pages.md) et la [référence](reference.md).
 
 ## En production
 

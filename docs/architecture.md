@@ -8,6 +8,7 @@ src/
 ├── core/               Briques de base, sans dépendance
 │   ├── shared.ts         types et marqueurs (VNode, Signal…)
 │   ├── signals.ts        réactivité : signal, computed, effect, batch
+│   ├── control.ts        <For> (liste à clés) et <Show>
 │   ├── jsx-runtime.ts    le JSX crée des objets
 │   └── jsx-types.ts      types JSX pour l'éditeur
 ├── config/             Réglages
@@ -16,11 +17,13 @@ src/
 │   └── load.ts           lecture de lux.config.ts et des .env
 ├── router/             Routage
 │   ├── router.ts         app/ → routes, recherche d'une URL
-│   └── navigation.ts     notFound(), redirect()
+│   ├── navigation.ts     notFound(), redirect()
+│   └── patterns.ts       motifs d'adresse (/blog/:slug, /docs/*), adresse normalisée
 ├── render/             Rendu HTML
 │   ├── render.ts         JSX → HTML, îlots, rendu parallèle
 │   ├── image.ts          composant <Image>
 │   ├── image-loaders.ts  optimiseurs d'images Vercel / Cloudflare
+│   ├── media.ts          <Video>, <Audio>, <Pdf>
 │   └── metadata.ts       balises SEO du <head>
 ├── server/             Serveur
 │   ├── app.ts            CŒUR : Request → Response, sans disque ni http (Node, Vercel, Cloudflare)
@@ -29,7 +32,7 @@ src/
 │   ├── http.ts           lecture du corps, Request standard
 │   ├── static.ts         fichiers statiques (public/, /_lux/)
 │   ├── document.ts       document HTML complet (CSS, préchargements, navigation instantanée)
-│   ├── page-cache.ts     cache des pages
+│   ├── page-cache.ts     cache des pages (ttl, stale, étiquettes)
 │   ├── images.ts         optimisation des images (/_lux/image)
 │   └── seo.ts            sitemap.xml, robots.txt
 ├── security/           Sécurité
@@ -43,8 +46,15 @@ src/
 ├── build/              Compilation
 │   ├── build.ts          étapes du build (atomique)
 │   ├── plugins.ts        plugins esbuild (use client, garde-fous)
+│   ├── css.ts            Sass, LESS, PostCSS, images et polices du CSS
 │   ├── targets.ts        cibles de déploiement : cloudflare, vercel, static
 │   └── manifest.ts       contrat entre le build et le serveur
+├── tools/              Outils pour l'appli (serveur seulement)
+│   ├── secret.ts         clés dérivées de LUX_SECRET (HKDF)
+│   ├── cookies.ts        @toufatech/lux/cookies : cookies sûrs, signés, chiffrés
+│   ├── auth.ts           @toufatech/lux/auth : mots de passe scrypt, sessions
+│   ├── files.ts          @toufatech/lux/files : envois vérifiés, téléchargements
+│   └── cache.ts          @toufatech/lux/cache : revalidateTag, revalidatePath
 ├── cli/
 │   ├── cli.ts            commandes lux dev/build/start/check/audit/doctor
 │   └── doctor.ts         lux doctor : vérification de l'installation
