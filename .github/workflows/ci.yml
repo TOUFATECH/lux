@@ -1,0 +1,71 @@
+# Tests automatiques à chaque envoi et à chaque proposition de modification.
+# Linux, Windows et macOS ; Node.js 22, 24 et 26.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.os }} — Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [26]
+        include:
+          - os: ubuntu-latest
+            node: 22
+          - os: ubuntu-latest
+            node: 24
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+
+  installation:
+    name: Installation (create-lux) — ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Paquets comme sur npm
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/pk"
+          npm pack --pack-destination "$RUNNER_TEMP/pk"
+          (cd packages/create-lux && npm pack --pack-destination "$RUNNER_TEMP/pk")
+      - name: Créer, compiler et lancer un projet
+        shell: bash
+        run: |
+          export LUX_PACKAGE=$(ls "$RUNNER_TEMP"/pk/toufatech-lux-*.tgz)
+          CREATE=$(ls "$RUNNER_TEMP"/pk/toufatech-create-lux-*.tgz)
+          cd "$RUNNER_TEMP"
+          npm exec --yes --package="$CREATE" -- create-lux essai --template vitrine --ts --yes --no-git
+          cd essai
+          npx lux doctor || true
+          npm run build
+          (PORT=3456 npm start &) ; sleep 5
+          curl -sf http://localhost:3456/_lux/health
+          curl -sf http://localhost:3456/ > /dev/null

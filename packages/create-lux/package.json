@@ -23,5 +23,19 @@
     "@types/node": "^26.6.11",
     "typescript": "^7.0.2"
   },
-  "keywords": ["lux", "create", "framework", "toufatech"]
+  "keywords": [
+    "lux",
+    "create",
+    "framework",
+    "toufatech"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TOUFATECH/lux.git",
+    "directory": "packages/create-lux"
+  },
+  "homepage": "https://github.com/TOUFATECH/lux#readme",
+  "bugs": {
+    "url": "https://github.com/TOUFATECH/lux/issues"
+  }
 }

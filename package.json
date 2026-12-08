@@ -81,5 +81,13 @@
   ],
   "optionalDependencies": {
     "sharp": "^0.35.6"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TOUFATECH/lux.git"
+  },
+  "homepage": "https://github.com/TOUFATECH/lux#readme",
+  "bugs": {
+    "url": "https://github.com/TOUFATECH/lux/issues"
   }
 }

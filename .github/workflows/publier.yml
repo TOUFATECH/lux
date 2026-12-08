@@ -1,0 +1,42 @@
+# Publication sur npm quand une version est créée sur GitHub (ex. : tag v0.4.1).
+# Prérequis (une seule fois) : secret NPM_TOKEN dans Settings > Secrets and variables > Actions.
+name: Publier sur npm
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write   # créer la note de version GitHub
+  id-token: write   # provenance npm (preuve que le paquet vient de ce dépôt)
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - run: npm ci
+      - name: Version du tag = version du paquet
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          test "$(node -p 'require("./package.json").version')" = "$TAG"
+          test "$(node -p 'require("./packages/create-lux/package.json").version')" = "$TAG"
+      - run: npm run build && npm run typecheck && npm test
+      - name: Publier @toufatech/lux
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Publier @toufatech/create-lux
+        working-directory: packages/create-lux
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Note de version GitHub
+        run: gh release create "$GITHUB_REF_NAME" --generate-notes --title "LUX $GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ github.token }}
