@@ -72,7 +72,7 @@
     "prepack": "npm run build && node scripts/templates.mjs",
     "templates": "node scripts/templates.mjs",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p test/fixtures/demo && tsc --noEmit -p test/fixtures/boutique",
-    "test": "npm run build && node --test \"test/**/*.test.mjs\"",
+    "test": "npm run build && node --test --test-timeout=120000 \"test/**/*.test.mjs\"",
     "test:unit": "npm run build && node --test \"test/unit/*.test.mjs\"",
     "test:security": "npm run build && node --test \"test/security/*.test.mjs\"",
     "test:browsers": "python3 test/browsers/navigateur.py && python3 test/browsers/boutique.py && python3 test/browsers/ilots.py",

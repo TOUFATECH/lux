@@ -7,3 +7,4 @@ dist/
 .lux-cache/
 packages/create-lux/templates/
 *.tgz
+test/.tmp/

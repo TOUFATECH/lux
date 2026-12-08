@@ -1,7 +1,7 @@
 // Fonctions ajoutées en 0.5 : cookies, connexion, fichiers, cache par étiquettes,
 // middleware, pages d'erreur, redirections, vidéo (Range), GIF, Sass/LESS, For/Show/model.
 import assert from "node:assert/strict";
-import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { CookieJar, parseCookies } from "../../dist/tools/cookies.js";
@@ -210,9 +210,8 @@ const FICHIERS = {
 };
 
 test("serveur : middleware sans contournement, action 303 + cookies, sessions, erreurs, cache, médias, Sass/LESS", async (t) => {
-  const dir = project(t, FICHIERS, VIDE);
-  // Le projet de test utilise les outils installés dans LUX (sass, less, sharp).
-  symlinkSync(join(import.meta.dirname, "../../node_modules"), join(dir, "node_modules"), "junction");
+  // Dans le dépôt : le projet trouve les outils installés dans LUX (sass, less, sharp).
+  const dir = project(t, FICHIERS, VIDE, { inside: true });
   // GIF animé (2 images) pour l'optimiseur
   const sharp = (await import("sharp")).default;
   const frame = (c) => sharp({ create: { width: 40, height: 40, channels: 3, background: c } }).raw().toBuffer();

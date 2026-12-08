@@ -15,9 +15,12 @@ export const CLI = join(import.meta.dirname, "../bin/lux.js");
 /** Contexte de rendu minimal. */
 export const ctx = (nonce) => ({ islands: new Set(), nonce });
 
-/** Copie la démo dans un dossier temporaire (supprimé à la fin) et applique des fichiers. */
-export function project(t, files = {}, from = DEMO) {
-  const dir = mkdtempSync(join(tmpdir(), "lux-test-"));
+/** Copie la démo dans un dossier temporaire (supprimé à la fin) et applique des fichiers.
+ *  `inside: true` : dossier créé dans le dépôt (test/.tmp), pour trouver ses node_modules (sass, less…). */
+export function project(t, files = {}, from = DEMO, { inside = false } = {}) {
+  const parent = inside ? join(import.meta.dirname, ".tmp") : tmpdir();
+  mkdirSync(parent, { recursive: true });
+  const dir = mkdtempSync(join(parent, "lux-test-"));
   cpSync(from, dir, { recursive: true, filter: (p) => !/[\\/]\.lux/.test(p) });
   for (const [f, content] of Object.entries(files)) {
     mkdirSync(join(dir, f, ".."), { recursive: true });

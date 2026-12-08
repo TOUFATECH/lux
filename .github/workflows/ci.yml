@@ -14,6 +14,7 @@ jobs:
   tests:
     name: ${{ matrix.os }} — Node ${{ matrix.node }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -39,6 +40,7 @@ jobs:
   installation:
     name: Installation (create-lux) — ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
