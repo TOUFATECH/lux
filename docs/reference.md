@@ -77,6 +77,7 @@ Autres dossiers et fichiers du projet :
 | `@toufatech/lux/auth` | `hashPassword`, `verifyPassword`, `needsRehash`, `startSession`, `getSession`, `endSession`, `requireSession`, `safeReturnTo` |
 | `@toufatech/lux/files` | `readUpload`, `download`, `detectType`, `safeFileName`, `parseSize`, `formatSize` |
 | `@toufatech/lux/cache` | `revalidateTag`, `revalidatePath`, `revalidateAll` |
+| `@toufatech/lux/corail` | `compilerCorail`, `moduleCorail`, `typesCorail`, `contraste` (le compilateur Corail, pour les outils) |
 | `@toufatech/lux/server-only` | `import "@toufatech/lux/server-only"` en tête d'un fichier = interdit dans le navigateur |
 
 Importer un de ces outils dans un composant `"use client"` arrête le build avec un message clair.

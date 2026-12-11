@@ -1,6 +1,6 @@
 {
   "name": "@toufatech/create-lux",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Crée un projet LUX (framework web de TOUFATECH) : npm create @toufatech/lux@latest",
   "type": "module",
   "license": "MIT",
@@ -18,7 +18,7 @@
   "scripts": {
     "prepack": "node ../../scripts/templates.mjs"
   },
-  "luxVersion": "^0.5.0",
+  "luxVersion": "^0.6.0",
   "typescriptDeps": {
     "@types/node": "^26.6.11",
     "typescript": "^7.0.2"

@@ -9,7 +9,8 @@
 
 import { spawnSync } from "node:child_process";
 import { watch } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
+import { corailForme } from "../build/css.js";
 import { build } from "../build/build.js";
 import { loadConfig, loadEnvFiles, loadUserConfig } from "../config/load.js";
 import { buildTarget, TARGETS, type Target } from "../build/targets.js";
@@ -99,7 +100,7 @@ async function dev() {
   let timer: NodeJS.Timeout | undefined;
   let running = Promise.resolve();
   watch(root, { recursive: true }, (_event, file) => {
-    if (!file || /(^|[\\/])(\.lux[^\\/]*|node_modules|\.git)([\\/]|$)/.test(file)) return;
+    if (!file || /(^|[\\/])(\.lux[^\\/]*|node_modules|\.git)([\\/]|$)/.test(file) || file.endsWith(".corail.d.ts")) return;
     clearTimeout(timer);
     timer = setTimeout(() => {
       running = running.then(async () => {
@@ -108,9 +109,12 @@ async function dev() {
             cfg = await loadConfig(root, "development");
             console.log("  ↻ Réglages rechargés (redémarre lux dev pour les réglages du serveur)");
           }
+          const avant = file.endsWith(".corail") ? corailForme(join(root, file)) : undefined;
           await timed(`Recompilé (${file})`, () => build({ root, dev: true, config: cfg }));
           // Style seul modifié : remplacé dans la page sans la recharger (on garde ce qui est tapé, ouvert…).
-          lux.reload(/\.(css|scss|sass|less)$/.test(file) ? "css" : "full");
+          // Pour un .corail, pareil tant que ses composants et variantes restent les mêmes.
+          const styleSeul = /\.(css|scss|sass|less)$/.test(file) || (avant !== undefined && avant === corailForme(join(root, file)));
+          lux.reload(styleSeul ? "css" : "full");
         } catch (e) {
           const message = (e as Error).message;
           console.error("  ✗ Erreur :\n", message);

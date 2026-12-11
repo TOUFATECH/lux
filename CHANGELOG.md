@@ -1,5 +1,19 @@
 # Journal des versions
 
+## 0.6.0 — Corail, le style en mots simples
+
+**Nouveau**
+- Corail : fichiers `.corail` écrits en mots simples (`fond lagon`, `arrondi`, `survol`…), sans accolades ni points-virgules. Chaque bloc donne une classe CSS unique et un composant prêt à l'emploi (`<Bouton>`), une variante est un simple mot (`<Bouton contour>`).
+- Thème : bloc `couleurs` (variables CSS, mode sombre), bloc `page`, 13 couleurs, échelle d'espaces 0 à 8.
+- Mises en page sans media query : `grille`, `rangee`, `pile` ; états `survol`, `focus`, `appui`, `desactive`, `actif`, `mobile`, `tablette`, `ordi`, `sombre`.
+- Sécurité : `url()`, `@import`, `expression()`, `!important`, accolades et points-virgules refusés ; balises `script`, `iframe`… interdites pour un composant.
+- Accessibilité : contour de focus automatique sur boutons, liens et champs ; alerte de contraste (WCAG 4,5) à la compilation ; animations coupées si l'appareil le demande.
+- Éditeur : un `.corail.d.ts` est écrit à côté de chaque fichier, VS Code propose les composants et leurs variantes.
+- Développement : un `.corail` modifié met la page à jour sans la recharger (si ses blocs ne changent pas).
+- `@toufatech/lux/corail` : le compilateur, pour les outils (éditeurs, simulateurs).
+
+**Vérifié** : 62 tests, dont 8 pour Corail (compilation, sécurité, erreurs, contraste, rendu serveur, îlot, types).
+
 ## 0.5.0 — tout inclus : médias, comptes, fichiers, cache, styles
 
 Comparé à Next.js 16 et à la documentation Vue : ce qui manquait a été ajouté, les défauts trouvés corrigés.

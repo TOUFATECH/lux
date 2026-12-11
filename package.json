@@ -1,6 +1,6 @@
 {
   "name": "@toufatech/lux",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "LUX — framework web full-stack de TOUFATECH : routage par dossiers, rendu serveur, routes API, îlots à signaux, sécurité intégrée.",
   "type": "module",
   "license": "MIT",
@@ -52,6 +52,10 @@
     "./cache": {
       "types": "./src/tools/cache.ts",
       "default": "./dist/tools/cache.js"
+    },
+    "./corail": {
+      "types": "./src/corail/compile.ts",
+      "default": "./dist/corail/compile.js"
     }
   },
   "files": [

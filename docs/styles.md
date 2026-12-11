@@ -1,5 +1,8 @@
 # Styles
 
+> **Nouveau en 0.6.0 : [Corail](corail.md)**, le style de LUX en mots simples. Un fichier `.corail`
+> donne à la fois le CSS et les composants (`<Bouton contour>`), sans rien installer.
+
 ## CSS
 
 Importez un fichier CSS dans une page ou un layout :

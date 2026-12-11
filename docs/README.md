@@ -19,6 +19,7 @@ Lisez dans l'ordre si vous découvrez LUX : chaque page s'appuie sur la précéd
 | [Formulaires](formulaires.md) | Envoi sans JavaScript, validation, protection anti-robot, cookies |
 | [Routes API](routes-api.md) | Données en JSON pour une appli mobile ou un îlot |
 | [Styles](styles.md) | CSS, Sass, LESS, Tailwind, CSS Modules |
+| [Corail](corail.md) | Le style de LUX en mots simples : composants et variantes, sans CSS à écrire |
 | [Images et médias](medias.md) | Images, GIF, vidéos, sons, PDF |
 | [Données et cache](donnees-et-cache.md) | Lire une base, garder les pages en mémoire, vider le cache |
 

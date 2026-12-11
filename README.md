@@ -7,7 +7,7 @@ Framework full-stack sur le modèle de Next.js : routage par dossiers, rendu ser
 
 Inclus sans module à ajouter : formulaires anti-robot, cookies signés et chiffrés, comptes et sessions,
 envoi de fichiers vérifié, images, GIF, vidéo, son et PDF optimisés, cache par étiquettes,
-Sass / LESS / Tailwind, Docker, déploiement Vercel et Cloudflare.
+**Corail** (le style en mots simples), Sass / LESS / Tailwind, Docker, déploiement Vercel et Cloudflare.
 
 | | Next.js 16.5 | Nuxt 4.7 (Vue) | **LUX** |
 |---|---|---|---|
@@ -51,6 +51,29 @@ export default async function Page() {
 }
 ```
 
+## Corail : le style en mots simples
+
+```text
+// app/accueil.corail
+bouton
+  fond lagon
+  texte blanc
+  arrondi
+  contour
+    fond transparent
+    bord lagon
+```
+
+```tsx
+import { Bouton } from "./accueil.corail";
+
+<Bouton>Réserver</Bouton>
+<Bouton contour>Plus d'infos</Bouton>
+```
+
+Un bloc = une classe CSS et un composant. Une variante = un mot. CSS pur, 0 Ko de JavaScript,
+valeurs dangereuses refusées, contraste vérifié à la compilation : [docs/corail.md](docs/corail.md).
+
 ## Documentation
 
 Le guide complet, dans l'ordre : **[docs/README.md](docs/README.md)**.
@@ -61,7 +84,7 @@ Le guide complet, dans l'ordre : **[docs/README.md](docs/README.md)**.
 | [Installer](docs/installation.md) | [Composants interactifs](docs/composants.md) | [Fichiers](docs/fichiers.md) |
 | [Votre premier projet](docs/premier-projet.md) | [Formulaires](docs/formulaires.md) | [Réglages](docs/reglages.md) |
 | [Comparatif](docs/comparatif.md) | [Routes API](docs/routes-api.md) | [Où ranger ses fichiers](docs/ou-ranger.md) |
-| [Référence complète](docs/reference.md) | [Styles](docs/styles.md) | [Sécurité](docs/securite.md) |
+| [Référence complète](docs/reference.md) | [Styles](docs/styles.md) et [Corail](docs/corail.md) | [Sécurité](docs/securite.md) |
 | | [Images et médias](docs/medias.md) | [Performance](docs/performance.md) |
 | | [Données et cache](docs/donnees-et-cache.md) | [Déploiement](docs/deploiement.md) |
 

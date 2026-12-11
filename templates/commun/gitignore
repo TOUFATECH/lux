@@ -8,3 +8,5 @@ node_modules/
 .env
 .env.*
 !.env.example
+# Types créés par LUX pour les fichiers Corail (refaits à chaque compilation)
+*.corail.d.ts

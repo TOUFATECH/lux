@@ -5,12 +5,14 @@
 //   postcss.config.mjs         → appliqué à tout le CSS (ex. Tailwind : @tailwindcss/postcss)
 // Le CSS obtenu passe ensuite par esbuild : regroupé, minifié, avec empreinte (cache d'un an).
 // Les CSS Modules marchent aussi : fichier.module.css → classes uniques.
+// Corail (fichiers .corail) : le style de LUX en mots simples → CSS pur + un composant par bloc.
 
 import type * as esbuild from "esbuild";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { basename, dirname, extname, join, resolve } from "node:path";
+import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
+import { compilerCorail, CorailErreur, couleursDe, moduleCorail, typesCorail, type CorailResultat } from "../corail/compile.js";
 import { pathToFileURL } from "node:url";
 
 const POSTCSS_CONFIGS = ["postcss.config.mjs", "postcss.config.js", "postcss.config.cjs"];
@@ -54,11 +56,71 @@ async function postcssRunner(root: string): Promise<((css: string, from: string)
   };
 }
 
+// Corail : résultat de la dernière compilation de chaque fichier (le serveur et le navigateur
+// en ont besoin tous les deux ; le CSS et le module JS aussi).
+const corailCache = new Map<string, { source: string; r: CorailResultat }>();
+const corailAvertis = new Map<string, string>();
+/** Liste des composants et variantes d'un fichier .corail (si elle ne change pas, seul le CSS a changé). */
+export function corailForme(file: string): string | undefined {
+  const c = corailCache.get(resolve(file));
+  return c && JSON.stringify(c.r.blocs.map((b) => [b.composant, b.balise, b.variantes.map((v) => v.prop)]));
+}
+
+/** Couleurs du thème déclarées dans tous les .corail du projet (bloc « couleurs »). */
+function couleursProjet(root: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const walk = (dir: string) => {
+    let list: import("node:fs").Dirent[];
+    try { list = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of list) {
+      if (e.isDirectory()) { if (!/^(node_modules|\.|public$)/.test(e.name)) walk(join(dir, e.name)); }
+      else if (e.name.endsWith(".corail")) Object.assign(out, couleursDe(readFileSync(join(dir, e.name), "utf8")));
+    }
+  };
+  walk(root);
+  return out;
+}
+
+function corail(root: string, path: string): CorailResultat {
+  const source = readFileSync(path, "utf8");
+  const couleurs = couleursProjet(root), cle = source + "\0" + JSON.stringify(couleurs);
+  const hit = corailCache.get(path);
+  if (hit && hit.source === cle) return hit.r;
+  const id = relative(root, path).split(sep).join("/");
+  const r = compilerCorail(source, { fichier: id, id, couleurs });
+  corailCache.set(path, { source: cle, r });
+  // Avertissements (contraste…) : affichés une fois, puis seulement s'ils changent.
+  const txt = r.avertissements.map((a) => `  ⚠️  Corail ${id}:${a.ligne} — ${a.texte}`).join("\n");
+  if (txt !== (corailAvertis.get(path) ?? "")) { corailAvertis.set(path, txt); if (txt) console.warn(txt); }
+  // Types pour l'éditeur (VS Code propose les composants et leurs variantes) : écrits seulement s'ils changent.
+  const dts = `${path}.d.ts`, types = typesCorail(r);
+  try {
+    if (!existsSync(dts) || readFileSync(dts, "utf8") !== types) writeFileSync(dts, types);
+  } catch {
+    // Dossier en lecture seule (build en conteneur) : les types ne servent qu'à l'éditeur.
+  }
+  return r;
+}
+
 export function cssPlugin(root: string): esbuild.Plugin {
   return {
     name: "lux-css",
     async setup(b) {
       const post = await postcssRunner(root);
+
+      // Corail : le fichier devient un module JS (classes + composants) qui importe son CSS
+      // (le même fichier, avec le suffixe « ?corail.css », chargé comme CSS).
+      b.onResolve({ filter: /\.corail\?corail\.css$/ }, (args) => ({ path: args.path.replace(/\?corail\.css$/, ""), suffix: "?corail.css" }));
+      b.onLoad({ filter: /\.corail$/ }, (args) => {
+        try {
+          const r = corail(root, args.path);
+          if (args.suffix === "?corail.css") return { contents: r.css, loader: "css", resolveDir: dirname(args.path), watchFiles: [args.path] };
+          return { contents: moduleCorail(r, `${args.path}?corail.css`), loader: "js", resolveDir: dirname(args.path), watchFiles: [args.path] };
+        } catch (e) {
+          if (e instanceof CorailErreur) return { errors: [{ text: `Corail : ${e.message}`, location: { file: args.path, line: e.ligne, column: 0, lineText: readFileSync(args.path, "utf8").split(/\r?\n/)[e.ligne - 1] ?? "" } }] };
+          throw e;
+        }
+      });
 
       // @import "@fontsource/inter/latin-400.css" ou url(paquet/…) : résolu dans node_modules
       // (le build serveur laisse les paquets de côté ; pour le CSS il faut les inclure).
