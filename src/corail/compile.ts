@@ -19,7 +19,7 @@
 // Accessibilité : contour de focus automatique sur les éléments cliquables, animations coupées si
 // l'appareil le demande, et alerte quand un texte est trop peu contrasté sur son fond.
 
-import { ARRONDIS, BALISES, COULEURS, ESPACES, ETATS, MOTS, OMBRES, POLICES, SPECIAUX, TAILLES } from "./mots.js";
+import { APPARITIONS, ARRONDIS, BALISES, COULEURS, ESPACES, ETATS, MOTS, OMBRES, POLICES, SPECIAUX, TAILLES } from "./mots.js";
 
 export interface CorailVariante { nom: string; prop: string; classe: string }
 export interface CorailBloc { nom: string; composant: string; balise: string; classe: string; variantes: CorailVariante[] }
@@ -143,7 +143,10 @@ export function contraste(a: string, b: string): number {
 
 // ---------------------------------------------------------------------------------------------
 
-interface Ctx { fichier: string; perso: Map<string, string>; avert: CorailAvertissement[] }
+interface Ctx { fichier: string; perso: Map<string, string>; avert: CorailAvertissement[]; images: Set<string> }
+/** Ce qu'un bloc demande en plus de ses déclarations (règles annexes). */
+interface Info { balise?: string; douceur?: boolean; ecart?: boolean; pile?: boolean; apparition?: string; defile?: boolean }
+const ajouteTransform = (d: Map<string, string>, part: string) => { const t = d.get("transform"); d.set("transform", t && t !== "none" ? `${t} ${part}` : part); };
 
 function couleur(v: string | undefined, n: Noeud, ctx: Ctx): string {
   if (!v) throw new CorailErreur(`« ${n.mot} » attend une couleur (par exemple : ${n.mot} lagon)`, ctx.fichier, n.ligne);
@@ -172,13 +175,50 @@ function mesure(v: string, n: Noeud, ctx: Ctx): string {
 }
 
 /** Une ligne « mot valeur » → déclarations CSS. Renvoie aussi les drapeaux utiles (douceur). */
-function ligne(n: Noeud, d: Map<string, string>, ctx: Ctx, bloc: { balise?: string; douceur?: boolean; ecart?: boolean; pile?: boolean }) {
+function ligne(n: Noeud, d: Map<string, string>, ctx: Ctx, bloc: Info) {
   const v = n.args.join(" ");
   if (v.length > 200) throw new CorailErreur("valeur trop longue", ctx.fichier, n.ligne);
   if (INTERDIT.test(v)) throw new CorailErreur(`valeur refusée pour la sécurité : « ${v} » (pas d'url(), @import, accolade, point-virgule ni !important)`, ctx.fichier, n.ligne);
   const a = n.args, sans = () => { if (a.length) throw new CorailErreur(`« ${n.mot} » s'écrit seul, sans valeur`, ctx.fichier, n.ligne); };
   switch (n.mot) {
-    case "fond": d.set("background", couleur(a[0], n, ctx)); return;
+    case "fond": {
+      const c = couleur(a[0], n, ctx);
+      // « fond blanc 80 » : la couleur à 80 % (fond un peu transparent, pour l'effet verre).
+      if (a[1]) {
+        if (!/^\d{1,3}$/.test(a[1]) || +a[1] > 100) throw new CorailErreur("après la couleur, un pourcentage de 0 à 100 (fond blanc 80)", ctx.fichier, n.ligne);
+        d.set("background", `color-mix(in srgb, ${c} ${a[1]}%, transparent)`);
+      } else d.set("background", c);
+      return;
+    }
+    case "degrade": {
+      if (a.length < 2 || a.length > 3) throw new CorailErreur("« degrade » attend 2 ou 3 couleurs (degrade lagon nuit)", ctx.fichier, n.ligne);
+      d.set("background", `linear-gradient(135deg, ${a.map((x) => couleur(x, n, ctx)).join(", ")})`);
+      return;
+    }
+    case "apparition": {
+      const k = a[0] ?? "bas";
+      if (!APPARITIONS[k]) throw new CorailErreur(`apparition « ${k} » : ${Object.keys(APPARITIONS).join(", ")}`, ctx.fichier, n.ligne);
+      bloc.apparition = k;
+      ctx.images.add(k);
+      d.set("animation", `corail-${k} .7s cubic-bezier(.2,.7,.2,1) both`);
+      return;
+    }
+    case "monte": case "grossit": case "tourne": {
+      if (!a[0] || !NOMBRE.test(a[0])) throw new CorailErreur(`« ${n.mot} » attend un nombre (${MOTS[n.mot].exemple})`, ctx.fichier, n.ligne);
+      ajouteTransform(d, n.mot === "monte" ? `translateY(-${a[0]}px)` : n.mot === "grossit" ? `scale(${(1 + +a[0] / 100).toFixed(3).replace(/0+$/, "")})` : `rotate(${a[0]}deg)`);
+      return;
+    }
+    case "collant": sans(); d.set("position", "sticky"); d.set("top", "0"); d.set("z-index", "10"); return;
+    case "flou": sans(); d.set("-webkit-backdrop-filter", "blur(14px) saturate(1.4)"); d.set("backdrop-filter", "blur(14px) saturate(1.4)"); return;
+    case "couvre": sans(); d.set("display", "block"); d.set("width", "100%"); d.set("height", "100%"); d.set("object-fit", "cover"); return;
+    case "rogne": sans(); d.set("overflow", "hidden"); return;
+    case "ratio": {
+      const r = a.join("").replace(/\s/g, "");
+      if (!/^\d+(\.\d+)?\/\d+(\.\d+)?$/.test(r)) throw new CorailErreur("« ratio » attend des proportions comme 16/9 ou 4/3", ctx.fichier, n.ligne);
+      d.set("aspect-ratio", r.replace("/", " / "));
+      return;
+    }
+    case "defile": sans(); d.set("display", "flex"); d.set("overflow-x", "auto"); d.set("scroll-snap-type", "x mandatory"); d.set("scrollbar-width", "thin"); if (!d.has("gap")) d.set("gap", "1rem"); bloc.defile = true; return;
     case "texte": case "couleur": d.set("color", couleur(a[0], n, ctx)); return;
     case "bord": case "bordure":
       if (a[0] === "aucun") d.set("border", "none");
@@ -236,7 +276,7 @@ function ligne(n: Noeud, d: Map<string, string>, ctx: Ctx, bloc: { balise?: stri
     case "rangee": sans(); d.set("display", "flex"); d.set("flex-wrap", "wrap"); d.set("align-items", "center"); if (!d.has("gap")) d.set("gap", ".75rem"); return;
     case "pile": sans(); d.set("display", "flex"); d.set("flex-direction", "column"); if (!d.has("gap")) d.set("gap", ".75rem"); bloc.pile = true; return;
     case "cache": sans(); d.set("display", "none"); return;
-    case "douceur": sans(); d.set("transition", "color .2s, background-color .2s, border-color .2s, box-shadow .2s, transform .2s, opacity .2s"); bloc.douceur = true; return;
+    case "douceur": sans(); d.set("transition", "color .25s, background-color .25s, border-color .25s, box-shadow .25s, transform .3s cubic-bezier(.2,.7,.2,1), opacity .25s"); bloc.douceur = true; return;
     case "cliquable": sans(); d.set("cursor", "pointer"); return;
     case "opacite":
       if (!a[0] || !NOMBRE.test(a[0]) || +a[0] < 0 || +a[0] > 1) throw new CorailErreur("« opacite » attend un nombre de 0 à 1 (par exemple .8)", ctx.fichier, n.ligne);
@@ -278,7 +318,7 @@ export function compilerCorail(source: string, opts: { fichier: string; id?: str
   const base = (fichier.split(/[\\/]/).pop() ?? "style").replace(/\.corail$/, "").replace(/[^A-Za-z0-9]+/g, "_") || "style";
   const h = empreinte(opts.id ?? fichier);
   // Couleurs des autres fichiers du projet (thème commun) : connues pour le contraste et sans alerte.
-  const ctx: Ctx = { fichier, perso: new Map(Object.entries(opts.couleurs ?? {})), avert: [] };
+  const ctx: Ctx = { fichier, perso: new Map(Object.entries(opts.couleurs ?? {})), avert: [], images: new Set() };
   const arbre = lire(source, fichier);
   const css: string[] = [];
   const classes: Record<string, string> = {};
@@ -313,7 +353,7 @@ export function compilerCorail(source: string, opts: { fichier: string; id?: str
     const page = n.mot === "page";
     const cls = page ? "" : `${base}_${n.mot.replace(/-/g, "_")}_${h}`;
     const sel = page ? "body" : `.${cls}`;
-    const info: { balise?: string; douceur?: boolean; ecart?: boolean; pile?: boolean } = {};
+    const info: Info = {};
     const variantes: CorailVariante[] = [];
     let focus = false;
 
@@ -360,10 +400,18 @@ export function compilerCorail(source: string, opts: { fichier: string; id?: str
     // Dans une pile, c'est l'écart qui espace les éléments : leurs marges hautes et basses sont retirées
     // (sinon un titre et un paragraphe ajoutent leurs propres marges à l'écart).
     if (info.pile) css.push(`${sel}>*{margin-block:0}`);
+    if (info.defile) css.push(`${sel}>*{flex:0 0 auto;scroll-snap-align:start}`);
+    // Apparition : liée au défilement là où le navigateur sait le faire (elle se joue quand l'élément
+    // entre à l'écran), sinon au chargement. Toujours coupée si l'appareil demande moins d'animations.
+    if (info.apparition) {
+      css.push(`@supports (animation-timeline: view()){${sel}{animation-timeline:view();animation-range:entry 0% cover 22%}}`);
+      css.push(`@media (prefers-reduced-motion: reduce){${sel}{animation:none}}`);
+    }
     if (info.douceur) css.push(`@media (prefers-reduced-motion: reduce){${sel},${sel} *{transition:none}}`);
     classes[n.mot] = cls;
     blocs.push({ nom: n.mot, composant: pascal(n.mot), balise, classe: cls, variantes });
   }
+  for (const k of ctx.images) css.push(`@keyframes corail-${k}{from{${APPARITIONS[k].de}}to{opacity:1;translate:0 0;scale:1}}`);
   return { css: css.filter(Boolean).join("\n") + "\n", classes, blocs, avertissements: ctx.avert };
 }
 
@@ -431,4 +479,4 @@ export function typesCorail(r: CorailResultat): string {
   ].join("\n");
 }
 
-export { ARRONDIS, BALISES, COULEURS, ESPACES, ETATS, MOTS, OMBRES, POLICES, SPECIAUX, TAILLES };
+export { APPARITIONS, ARRONDIS, BALISES, COULEURS, ESPACES, ETATS, MOTS, OMBRES, POLICES, SPECIAUX, TAILLES };

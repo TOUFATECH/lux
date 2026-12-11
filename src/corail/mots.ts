@@ -57,7 +57,16 @@ export const ETATS: Record<string, { quand: string; aide: string }> = {
   sombre: { quand: "@media (prefers-color-scheme: dark)", aide: "quand l'appareil est en mode sombre" },
 };
 
-export type Sorte = "couleur" | "espace" | "taille" | "arrondi" | "ombre" | "police" | "mesure" | "nombre" | "drapeau" | "balise";
+export type Sorte = "couleur" | "espace" | "taille" | "arrondi" | "ombre" | "police" | "mesure" | "nombre" | "drapeau" | "balise" | "apparition" | "ratio";
+
+/** Animations d'apparition : l'élément arrive en douceur quand il entre à l'écran. */
+export const APPARITIONS: Record<string, { de: string; aide: string }> = {
+  bas: { de: "opacity:0;translate:0 28px", aide: "monte depuis le bas (par défaut)" },
+  gauche: { de: "opacity:0;translate:-28px 0", aide: "arrive de la gauche" },
+  droite: { de: "opacity:0;translate:28px 0", aide: "arrive de la droite" },
+  zoom: { de: "opacity:0;scale:.94", aide: "grandit légèrement" },
+  fondu: { de: "opacity:0", aide: "apparaît en fondu" },
+};
 
 /** Les mots de Corail. `valeurs` : ce que l'éditeur propose après le mot. */
 export const MOTS: Record<string, { aide: string; sorte: Sorte; exemple: string }> = {
@@ -85,6 +94,17 @@ export const MOTS: Record<string, { aide: string; sorte: Sorte; exemple: string 
   cliquable: { aide: "curseur en forme de main", sorte: "drapeau", exemple: "cliquable" },
   opacite: { aide: "transparence de 0 à 1", sorte: "nombre", exemple: "opacite .8" },
   balise: { aide: "balise HTML du composant (a, section, h1…)", sorte: "balise", exemple: "balise a" },
+  degrade: { aide: "fond en dégradé de 2 ou 3 couleurs", sorte: "couleur", exemple: "degrade lagon nuit" },
+  apparition: { aide: "arrive en douceur quand il entre à l'écran (bas, gauche, droite, zoom, fondu)", sorte: "apparition", exemple: "apparition" },
+  monte: { aide: "se soulève de N px (dans « survol » : effet carte qui se lève)", sorte: "nombre", exemple: "monte 6" },
+  grossit: { aide: "grossit de N % (dans « survol » : effet zoom)", sorte: "nombre", exemple: "grossit 4" },
+  tourne: { aide: "tourne de N degrés", sorte: "nombre", exemple: "tourne 3" },
+  collant: { aide: "reste collé en haut de l'écran quand on fait défiler (en-tête, menu)", sorte: "drapeau", exemple: "collant" },
+  flou: { aide: "floute ce qui passe derrière (effet verre, avec un fond transparent)", sorte: "drapeau", exemple: "flou" },
+  couvre: { aide: "l'image remplit tout son cadre, sans être déformée", sorte: "drapeau", exemple: "couvre" },
+  ratio: { aide: "proportions largeur / hauteur (16/9, 4/3, 1/1)", sorte: "ratio", exemple: "ratio 4/3" },
+  defile: { aide: "rangée qu'on fait glisser du doigt (carrousel), case par case", sorte: "drapeau", exemple: "defile" },
+  rogne: { aide: "cache ce qui dépasse (image arrondie, zoom au survol)", sorte: "drapeau", exemple: "rogne" },
 };
 
 /** Balise donnée au composant selon le nom du bloc (sinon <div>, ou la ligne « balise »). */

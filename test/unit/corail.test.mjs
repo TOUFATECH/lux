@@ -89,3 +89,18 @@ test("corail : le module donne un composant par bloc, variantes en simples mots"
   assert.equal(m.default.galerie, r.classes.galerie);
   assert.match(typesCorail(r), /export declare function Bouton\(props: \{ \/\*\* variante contour \*\/ contour\?: boolean;/);
 });
+
+test("corail : animations et effets modernes (apparition, survol qui soulève, verre, dégradé, carrousel)", () => {
+  const r = compilerCorail("entete\n  collant\n  fond blanc 80\n  flou\n\ncarte\n  apparition zoom\n  douceur\n  survol\n    monte 6\n    grossit 2\n\nhero\n  degrade lagon nuit\n\nrayon\n  defile\n\nphoto\n  couvre\n  ratio 4/3\n", { fichier: "a.corail" });
+  const c = (b) => "." + r.classes[b];
+  assert.ok(r.css.includes(`${c("entete")}{position:sticky;top:0;z-index:10;background:color-mix(in srgb, var(--corail-blanc, #FFFFFF) 80%, transparent);-webkit-backdrop-filter:blur(14px)`));
+  assert.ok(r.css.includes(`${c("carte")}:hover{transform:translateY(-6px) scale(1.02)}`));
+  assert.ok(r.css.includes("@keyframes corail-zoom{from{opacity:0;scale:.94}"), "l'apparition anime translate/scale, pas transform : le survol reste libre");
+  assert.ok(r.css.includes(`@supports (animation-timeline: view()){${c("carte")}{animation-timeline:view()`));
+  assert.ok(r.css.includes(`@media (prefers-reduced-motion: reduce){${c("carte")}{animation:none}}`));
+  assert.ok(r.css.includes(`${c("hero")}{background:linear-gradient(135deg, var(--corail-lagon, #0C7271), var(--corail-nuit, #13232B))}`));
+  assert.ok(r.css.includes(`${c("rayon")}>*{flex:0 0 auto;scroll-snap-align:start}`));
+  assert.ok(r.css.includes("object-fit:cover;aspect-ratio:4 / 3"));
+  assert.throws(() => compilerCorail("x\n  apparition volante", { fichier: "t.corail" }), /bas, gauche, droite, zoom, fondu/);
+  assert.throws(() => compilerCorail("x\n  fond blanc 180", { fichier: "t.corail" }), /pourcentage/);
+});

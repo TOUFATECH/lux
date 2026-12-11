@@ -97,6 +97,17 @@ les attributs HTML (`id`, `href`, `type`, `onClick`…) et des classes en plus (
 | `cliquable` | curseur en forme de main | `cliquable` |
 | `opacite` | transparence de 0 à 1 | `opacite .8` |
 | `balise` | balise HTML du composant (a, section, h1…) | `balise a` |
+| `degrade` | fond en dégradé de 2 ou 3 couleurs | `degrade lagon nuit` |
+| `apparition` | arrive en douceur quand il entre à l'écran (bas, gauche, droite, zoom, fondu) | `apparition` |
+| `monte` | se soulève de N px (dans « survol » : effet carte qui se lève) | `monte 6` |
+| `grossit` | grossit de N % (dans « survol » : effet zoom) | `grossit 4` |
+| `tourne` | tourne de N degrés | `tourne 3` |
+| `collant` | reste collé en haut de l'écran quand on fait défiler (en-tête, menu) | `collant` |
+| `flou` | floute ce qui passe derrière (effet verre, avec un fond transparent) | `flou` |
+| `couvre` | l'image remplit tout son cadre, sans être déformée | `couvre` |
+| `ratio` | proportions largeur / hauteur (16/9, 4/3, 1/1) | `ratio 4/3` |
+| `defile` | rangée qu'on fait glisser du doigt (carrousel), case par case | `defile` |
+| `rogne` | cache ce qui dépasse (image arrondie, zoom au survol) | `rogne` |
 
 **Espaces** : `0` à `8` valent 0, 4, 8, 12, 16, 24, 32, 48 et 64 px. Comme en CSS, 1 à 4 valeurs :
 `espace 2 4` = 8 px en haut et en bas, 16 px à gauche et à droite. Une mesure marche aussi (`12px`, `1rem`).
@@ -108,6 +119,40 @@ colonne, sur un écran large autant qu'il en tient : aucune media query à écri
 
 **Les propriétés CSS** restent disponibles telles quelles : `line-height 1.6`, `letter-spacing .02em`,
 `aspect-ratio 16 / 9`…
+
+## Animer et moderniser
+
+Quelques mots suffisent pour un site vivant, sans une ligne de JavaScript :
+
+```text
+entete
+  collant              // reste en haut pendant le défilement
+  fond blanc 80        // blanc à 80 % …
+  flou                 // … et ce qui passe derrière est flouté (effet verre)
+
+hero
+  degrade lagon nuit   // fond en dégradé
+  apparition           // le contenu monte en douceur à l'arrivée
+
+carte
+  apparition zoom      // chaque carte apparaît quand elle entre à l'écran
+  douceur
+  rogne
+  survol
+    monte 6            // la carte se soulève…
+    ombre forte        // … avec une ombre plus marquée
+
+photo
+  couvre               // l'image remplit son cadre sans être déformée
+  ratio 4/3
+
+rayon
+  defile               // carrousel qu'on fait glisser du doigt
+```
+
+`apparition` se joue quand l'élément **entre à l'écran** dans les navigateurs qui le permettent
+(Chrome, Edge, Safari récents), au chargement de la page dans les autres. Toutes les animations sont
+coupées si l'appareil demande moins de mouvement (réglage d'accessibilité).
 
 ## Les états
 

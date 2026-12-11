@@ -5,6 +5,7 @@
 **Nouveau**
 - Corail : fichiers `.corail` écrits en mots simples (`fond lagon`, `arrondi`, `survol`…), sans accolades ni points-virgules. Chaque bloc donne une classe CSS unique et un composant prêt à l'emploi (`<Bouton>`), une variante est un simple mot (`<Bouton contour>`).
 - Thème : bloc `couleurs` (variables CSS, mode sombre), bloc `page`, 13 couleurs, échelle d'espaces 0 à 8.
+- Effets modernes sans JavaScript : `apparition` (au défilement), `monte` / `grossit` / `tourne` (survol), `degrade`, `flou` (verre), `collant`, `couvre`, `ratio`, `defile` (carrousel), `rogne`, fonds transparents (`fond blanc 80`).
 - Mises en page sans media query : `grille`, `rangee`, `pile` ; états `survol`, `focus`, `appui`, `desactive`, `actif`, `mobile`, `tablette`, `ordi`, `sombre`.
 - Sécurité : `url()`, `@import`, `expression()`, `!important`, accolades et points-virgules refusés ; balises `script`, `iframe`… interdites pour un composant.
 - Accessibilité : contour de focus automatique sur boutons, liens et champs ; alerte de contraste (WCAG 4,5) à la compilation ; animations coupées si l'appareil le demande.
@@ -12,7 +13,7 @@
 - Développement : un `.corail` modifié met la page à jour sans la recharger (si ses blocs ne changent pas).
 - `@toufatech/lux/corail` : le compilateur, pour les outils (éditeurs, simulateurs).
 
-**Vérifié** : 62 tests, dont 8 pour Corail (compilation, sécurité, erreurs, contraste, rendu serveur, îlot, types).
+**Vérifié** : 63 tests, dont 9 pour Corail (compilation, sécurité, erreurs, contraste, rendu serveur, îlot, types).
 
 ## 0.5.0 — tout inclus : médias, comptes, fichiers, cache, styles
 
