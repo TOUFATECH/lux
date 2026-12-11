@@ -172,7 +172,7 @@ function mesure(v: string, n: Noeud, ctx: Ctx): string {
 }
 
 /** Une ligne « mot valeur » → déclarations CSS. Renvoie aussi les drapeaux utiles (douceur). */
-function ligne(n: Noeud, d: Map<string, string>, ctx: Ctx, bloc: { balise?: string; douceur?: boolean; ecart?: boolean }) {
+function ligne(n: Noeud, d: Map<string, string>, ctx: Ctx, bloc: { balise?: string; douceur?: boolean; ecart?: boolean; pile?: boolean }) {
   const v = n.args.join(" ");
   if (v.length > 200) throw new CorailErreur("valeur trop longue", ctx.fichier, n.ligne);
   if (INTERDIT.test(v)) throw new CorailErreur(`valeur refusée pour la sécurité : « ${v} » (pas d'url(), @import, accolade, point-virgule ni !important)`, ctx.fichier, n.ligne);
@@ -234,7 +234,7 @@ function ligne(n: Noeud, d: Map<string, string>, ctx: Ctx, bloc: { balise?: stri
       return;
     }
     case "rangee": sans(); d.set("display", "flex"); d.set("flex-wrap", "wrap"); d.set("align-items", "center"); if (!d.has("gap")) d.set("gap", ".75rem"); return;
-    case "pile": sans(); d.set("display", "flex"); d.set("flex-direction", "column"); if (!d.has("gap")) d.set("gap", ".75rem"); return;
+    case "pile": sans(); d.set("display", "flex"); d.set("flex-direction", "column"); if (!d.has("gap")) d.set("gap", ".75rem"); bloc.pile = true; return;
     case "cache": sans(); d.set("display", "none"); return;
     case "douceur": sans(); d.set("transition", "color .2s, background-color .2s, border-color .2s, box-shadow .2s, transform .2s, opacity .2s"); bloc.douceur = true; return;
     case "cliquable": sans(); d.set("cursor", "pointer"); return;
@@ -313,7 +313,7 @@ export function compilerCorail(source: string, opts: { fichier: string; id?: str
     const page = n.mot === "page";
     const cls = page ? "" : `${base}_${n.mot.replace(/-/g, "_")}_${h}`;
     const sel = page ? "body" : `.${cls}`;
-    const info: { balise?: string; douceur?: boolean; ecart?: boolean } = {};
+    const info: { balise?: string; douceur?: boolean; ecart?: boolean; pile?: boolean } = {};
     const variantes: CorailVariante[] = [];
     let focus = false;
 
@@ -357,6 +357,9 @@ export function compilerCorail(source: string, opts: { fichier: string; id?: str
     if (page) continue;
     const balise = info.balise ?? BALISES[n.mot] ?? "div";
     if (CLIQUABLES.has(balise) && !focus) css.push(`${sel}:focus-visible{outline:3px solid var(--corail-lagon, ${COULEURS.lagon});outline-offset:2px}`);
+    // Dans une pile, c'est l'écart qui espace les éléments : leurs marges hautes et basses sont retirées
+    // (sinon un titre et un paragraphe ajoutent leurs propres marges à l'écart).
+    if (info.pile) css.push(`${sel}>*{margin-block:0}`);
     if (info.douceur) css.push(`@media (prefers-reduced-motion: reduce){${sel},${sel} *{transition:none}}`);
     classes[n.mot] = cls;
     blocs.push({ nom: n.mot, composant: pascal(n.mot), balise, classe: cls, variantes });

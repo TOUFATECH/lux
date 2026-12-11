@@ -103,7 +103,8 @@ les attributs HTML (`id`, `href`, `type`, `onClick`…) et des classes en plus (
 
 **Mises en page** : `grille 240` fait des cases d'au moins 240 px. Sur un téléphone il n'y a qu'une
 colonne, sur un écran large autant qu'il en tient : aucune media query à écrire. `rangee` met les
-éléments côte à côte (ils passent à la ligne s'il le faut), `pile` les met les uns sous les autres.
+éléments côte à côte (ils passent à la ligne s'il le faut), `pile` les met les uns sous les autres
+(c'est alors l'écart qui les espace : les marges des titres et paragraphes à l'intérieur sont retirées).
 
 **Les propriétés CSS** restent disponibles telles quelles : `line-height 1.6`, `letter-spacing .02em`,
 `aspect-ratio 16 / 9`…
